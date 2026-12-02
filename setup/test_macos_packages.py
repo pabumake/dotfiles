@@ -55,14 +55,16 @@ elif args == ["help", "trust"]:
 elif args[:2] == ["bundle", "list"]:
     if "--all" in args or "--cask" in args:
         print("orion")
+        print("zed")
 elif args[:2] == ["bundle", "check"]:
     trial = args[-1].endswith("Brewfile.trials")
-    sys.exit(0 if not trial or (root / "orion").exists() else 1)
+    sys.exit(0 if not trial or ((root / "orion").exists() and (root / "zed").exists()) else 1)
 elif args[:2] == ["bundle", "install"]:
     if args[-1].endswith("Brewfile.trials"):
         if (root / "fail-install").exists():
             sys.exit(1)
         (root / "orion").touch()
+        (root / "zed").touch()
 elif args[:2] == ["bundle", "upgrade"]:
     pass
 elif args == ["list", "--formula", "cliamp"]:
@@ -116,10 +118,12 @@ else:
         self.invoke()
         self.assertFalse(any("Brewfile.trials" in " ".join(cmd) for cmd in self.commands()))
         self.assertFalse((self.base / "orion").exists())
+        self.assertFalse((self.base / "zed").exists())
 
     def test_trials_install_once_and_later_default_runs_preserve_them(self):
         self.invoke("--include-trials")
         self.assertTrue((self.base / "orion").exists())
+        self.assertTrue((self.base / "zed").exists())
         self.invoke("--include-trials")
         self.invoke()
         installs = [cmd for cmd in self.commands() if cmd[:2] == ["bundle", "install"]]
@@ -142,9 +146,11 @@ else:
         self.assertIn("brew uninstall --formula cliamp", result.stdout)
         self.assertIn("brew untap bjarneo/cliamp", result.stdout)
         self.assertIn("orion", result.stdout)
+        self.assertIn("zed", result.stdout)
         self.assertTrue((self.base / "cliamp").exists())
         self.assertTrue((self.base / "tap").exists())
         self.assertFalse((self.base / "orion").exists())
+        self.assertFalse((self.base / "zed").exists())
         self.assertFalse(any(cmd[0] in ("uninstall", "untap") or
                              cmd[:2] in (["bundle", "install"], ["bundle", "upgrade"])
                              for cmd in self.commands()))
