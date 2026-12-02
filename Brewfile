@@ -9,7 +9,6 @@ brew "rsync"
 brew "stow"
 brew "starship"
 brew "eza"
-brew "herdr"
 brew "borders"
 brew "yazi"
 brew "mole"
@@ -33,7 +32,6 @@ brew "tree-sitter"
 brew "node"
 
 # macOS applications and font used by the managed configs
-cask "ghostty"
 cask "vorssaint" if Hardware::CPU.arm?
 cask "aerospace"
 cask "swipeaerospace"

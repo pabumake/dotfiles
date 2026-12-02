@@ -21,6 +21,11 @@ class MacOSPackageTests(unittest.TestCase):
         self.repo.mkdir()
         for name in ("Brewfile", "Brewfile.trials"):
             shutil.copy2(REPO / name, self.repo / name)
+        scripts_src = REPO / "scripts"
+        scripts_dst = self.repo / "scripts"
+        scripts_dst.mkdir()
+        shutil.copy2(scripts_src / "sunset.sh", scripts_dst / "sunset.sh")
+        (scripts_dst / "sunset.sh").chmod(0o755)
         # Run the actual package phases, stopping before app helpers and services.
         source, boundary, _ = (REPO / "setup/bootstrap.sh").read_text().partition("\ncleanup_retired_packages\n")
         self.assertTrue(boundary, "Missing package-phase boundary")
@@ -62,6 +67,10 @@ elif args[:2] == ["bundle", "upgrade"]:
     pass
 elif args == ["list", "--formula", "cliamp"]:
     sys.exit(0 if (root / "cliamp").exists() else 1)
+elif args == ["list", "--formula", "herdr"]:
+    sys.exit(0 if (root / "herdr").exists() else 1)
+elif args == ["list", "--cask", "ghostty"]:
+    sys.exit(0 if (root / "ghostty").exists() else 1)
 elif args == ["list", "--full-name"]:
     if (root / "cliamp").exists():
         print("bjarneo/cliamp/cliamp")

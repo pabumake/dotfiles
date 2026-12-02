@@ -6,14 +6,14 @@ REPOSITORY_URL="https://github.com/pabumake/dotfiles.git"
 HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 DEFAULT_REPO_DIR="${HOME}/src/dotfiles"
 
-FORMULAE=(git rsync stow starship eza herdr borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node)
-CASKS=(ghostty aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
+FORMULAE=(git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node)
+CASKS=(aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
 REPLACED_CASKS=(caffeine flameshot caskhub)
 VORSSAINT_SETTINGS_RELATIVE="vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then
   CASKS+=(vorssaint)
 fi
-STOW_PACKAGES=(aerospace borders ghostty herdr nvim starship yazi zsh gh-manager)
+STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager)
 TRUSTED_FORMULAE=(felixkratz/formulae/borders)
 TRUSTED_CASKS=(mediosz/tap/swipeaerospace nikitabobko/tap/aerospace chattymin/tap/poke-token-bar)
 
@@ -528,6 +528,7 @@ fi
 cleanup_retired_packages() {
   local installed_packages
   local item
+  local untap_cliamp=1
   heading "Retired packages"
   if brew list --formula cliamp >/dev/null 2>&1; then
     note "Remove: cliamp"
@@ -545,11 +546,21 @@ cleanup_retired_packages() {
         cliamp|bjarneo/cliamp/cliamp) ;; # Ignore the planned removal during dry runs.
         bjarneo/cliamp/*)
           note "Keeping bjarneo/cliamp because ${item} still uses it."
-          return ;;
+          untap_cliamp=0
+          break ;;
       esac
     done
-    run brew untap bjarneo/cliamp || die "Could not remove the retired cliamp tap"
+    if [ "${untap_cliamp}" -eq 1 ]; then
+      run brew untap bjarneo/cliamp || die "Could not remove the retired cliamp tap"
+    fi
   fi
+
+  heading "Sunset archived tools"
+  local sunset_args=()
+  [ "${DRY_RUN}" -eq 1 ] && sunset_args+=(--dry-run)
+  [ "${ASSUME_YES}" -eq 1 ] && sunset_args+=(--yes)
+  "${REPO_DIR}/scripts/sunset.sh" "${sunset_args[@]}" \
+    || die "Sunset step failed; see scripts/sunset.sh"
 }
 
 cleanup_retired_packages
@@ -1169,16 +1180,19 @@ else
       ;;
   esac
 
-  if [ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]; then
-    /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config --config-file="${REPO_DIR}/ghostty/.config/ghostty/config.ghostty" || die "Ghostty config validation failed"
+  if command -v jq >/dev/null 2>&1; then
+    jq empty "${REPO_DIR}/herdr-app/.config/herdr-app/settings.json" \
+      || die "herdr-app settings.json is not valid JSON"
+    jq empty "${REPO_DIR}/herdr-app/.config/herdr-app/keys.json" \
+      || die "herdr-app keys.json is not valid JSON"
   fi
+  for errfile in "${HOME}/.config/herdr-app/"*.error; do
+    [ -e "${errfile}" ] || continue
+    die "herdr-app wrote $(basename "${errfile}") — check its contents"
+  done
 
   [ -d /Applications/SwipeAeroSpace.app ] || die "SwipeAeroSpace application was not found"
   "${REPO_DIR}/scripts/trackpad-gestures.sh" status || die "Trackpad gesture validation failed"
-
-  if command -v herdr >/dev/null 2>&1; then
-    HERDR_CONFIG_PATH="${REPO_DIR}/herdr/.config/herdr/config.toml" herdr config check || die "Herdr config validation failed"
-  fi
 
   if command -v aerospace >/dev/null 2>&1 && pgrep -x AeroSpace >/dev/null 2>&1; then
     aerospace reload-config --dry-run --warnings-as-errors || die "AeroSpace config validation failed"
@@ -1188,7 +1202,7 @@ else
 
   "${REPO_DIR}/scripts/borders-service.sh" status || die "JankyBorders service validation failed"
 
-  note "Open a new shell, use y to start Yazi, reload Ghostty, and grant AeroSpace and SwipeAeroSpace Accessibility permission if prompted."
+  note "Open a new shell, use y to start Yazi, and grant AeroSpace and SwipeAeroSpace Accessibility permission if prompted."
   note "Start Neovim once to let LazyVim install its pinned plugins."
 fi
 

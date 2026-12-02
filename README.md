@@ -8,9 +8,10 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | --- | --- | --- |
 | `aerospace` | macOS | Omachy-inspired tiling and workspace management |
 | `borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
-| `ghostty` | macOS | Terminal appearance and host-level shortcuts |
+| `herdr-app` | macOS | Herdr desktop app: settings, keys, and agent notes |
 | `zsh` | macOS | Shell configuration and aliases |
-| `herdr` | Both | Terminal workspaces, tabs, panes, and navigation |
+| `ghostty` | Omarchy | Terminal appearance and host-level shortcuts |
+| `herdr` | Omarchy | Terminal workspaces, tabs, panes, and navigation (TUI) |
 | `nvim` | Both | Neovim configuration |
 | `starship` | Both | Shell prompt |
 | `yazi` | Both | Terminal file management with rich previews |
@@ -22,7 +23,10 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 The bootstraps select the packages for their platform. Omarchy keeps its own
 Ghostty configuration. The legacy `bash/.bashrc` is not installed by either
 bootstrap. Menu-bar preferences and the optional Input Remapper preset use
-separate helpers rather than Stow.
+separate helpers rather than Stow. On macOS the retired `ghostty` and `herdr`
+(TUI) stow packages are no longer installed by `setup/bootstrap.sh`; its
+retired-packages phase delegates removal of the Homebrew packages and stale
+symlinks to `scripts/sunset.sh`. See `archived/README.md` for the full list.
 
 On macOS, bootstrap offers [Hidden Bar](https://github.com/dwarvesf/hidden),
 [Thaw](https://github.com/thaw-app/Thaw), or no menu-bar manager. The choice is
