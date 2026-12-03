@@ -8,7 +8,7 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | --- | --- | --- |
 | `aerospace` | macOS | Omachy-inspired tiling and workspace management |
 | `borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
-| `herdr-app` | macOS | Herdr desktop app: settings, keys, and agent notes |
+| `herdr-app` | macOS | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
 | `zsh` | macOS | Shell configuration and aliases |
 | `nvim` | Both | Neovim configuration |
 | `starship` | Both | Shell prompt |
@@ -24,7 +24,8 @@ Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
 `ghostty`, and `herdr` (TUI) stow packages are retired on all platforms, moved
 under `sunset/`, and no longer installed by either bootstrap; the cleanup phase
 delegates removal of the packages and stale symlinks to `scripts/sunset.sh`. The
-Herdr desktop app is installed from its official installer on both platforms.
+Herdr desktop app is installed through the official Homebrew `herdr-app` cask
+on Apple Silicon Macs and its official installer on Omarchy.
 See `archived/README.md` for the full list.
 
 On macOS, bootstrap offers [Hidden Bar](https://github.com/dwarvesf/hidden),

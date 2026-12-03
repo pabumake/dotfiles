@@ -79,7 +79,7 @@ Additional installation paths have their own controls:
 | Standard Homebrew packages | `Brewfile` | Every bootstrap; upgrades require `--upgrade` |
 | Trial Homebrew packages | `Brewfile.trials` | Only with `--include-trials` |
 | ZMK Studio | `scripts/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
-| Herdr app | Official installer (`install_herdr_app` in `setup/bootstrap.sh`) | Every bootstrap; self-updating, reinstalled only with `--upgrade` |
+| Herdr app | Official Homebrew `herdr-app` cask in `Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
 | Shared agent skills | `scripts/setup-skills.sh` | When OpenCode or Hermes is detected; bypass with `--skip-skills` |
 
@@ -101,11 +101,13 @@ git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zo
 ### Casks
 
 ```text
-aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
+aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
 ```
 
-On Apple Silicon, bootstrap also installs `vorssaint`. Vorssaint does not ship
-an Intel build, so Intel systems skip it.
+On Apple Silicon, bootstrap also installs `herdr-app` and `vorssaint`. These
+casks do not ship Intel builds, so Intel systems skip them. Herdr is installed
+in `/Applications/Herdr.app`, and Homebrew adds the `herdr-app` command to its
+bin directory. See the [official cask](https://formulae.brew.sh/cask/herdr-app).
 
 Hidden Bar or Thaw is installed separately after the remembered provider choice
 is resolved. Thaw requires macOS 26+ and is the default on those versions.
@@ -345,10 +347,11 @@ Each package repeats the path it creates below the home directory:
 ~/.config/yazi/theme.toml     → yazi/.config/yazi/theme.toml
 ```
 
-The Herdr desktop app rewrites several files under `~/.config/herdr-app`; Stow
-manages only the user-authored `settings.json`, `keys.json`, and
-`AGENTS.local.md`. The app itself is installed from its official installer, not
-through Stow.
+The Herdr desktop app rewrites its shipped files and runtime state under
+`~/.config/herdr-app`. Git tracks the personal `settings.json`, `keys.json`,
+`AGENTS.local.md`, Catppuccin Mocha theme, `pabu` layout, and `pabu-*` mods.
+Generated files and runtime state are ignored. Stow links the configuration
+directory; Homebrew installs the application on Apple Silicon Macs.
 
 The bootstrap inventories targets before running `stow --restow`. Correct links
 into this repository are treated as managed. Every run performs a complete
@@ -393,8 +396,8 @@ rm "$HOME/.hushlogin"
 
 ## Validation and post-install steps
 
-The bootstrap validates Zsh, JankyBorders, the selected menu-bar manager, and,
-when available, the Ghostty, Herdr, and AeroSpace configs. JankyBorders setup is
+The bootstrap validates Zsh, JankyBorders, the selected menu-bar manager, Yazi,
+the Herdr app's JSON configuration, and the AeroSpace config when running. JankyBorders setup is
 idempotent: an existing healthy service is retained and refreshed, while an old
 unmanaged process is stopped gracefully and replaced by the login service.
 
@@ -416,8 +419,10 @@ After the first installation:
 
 1. Open a new shell.
 2. Run `y`, navigate to another directory, and quit with `q` to adopt that directory in the shell.
-3. Reload or restart Ghostty.
-4. Start Herdr and verify `Control + B`, then `?` opens help.
+3. Start Herdr and verify `Command + /` opens help and `Command + ,` opens settings.
+4. Select the `pabu` layout for system notifications and set the agent list to
+   **Grouped by space**. These choices are local runtime state. See the
+   [native Herdr shortcuts](terminal.html#herdr-desktop-app).
 5. Start AeroSpace and grant **System Settings → Privacy & Security → Accessibility** permission.
 6. Grant SwipeAeroSpace Accessibility permission in the same settings panel.
 7. Swipe horizontally with three fingers and verify it moves between occupied AeroSpace workspaces.

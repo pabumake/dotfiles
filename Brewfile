@@ -31,10 +31,12 @@ brew "lazygit"
 brew "tree-sitter"
 brew "node"
 
-# macOS applications and font used by the managed configs
+# macOS applications and fonts used by the managed configs
+cask "herdr-app" if Hardware::CPU.arm?
 cask "vorssaint" if Hardware::CPU.arm?
 cask "aerospace"
 cask "swipeaerospace"
+cask "font-ibm-plex-mono"
 cask "font-jetbrains-mono-nerd-font"
 cask "font-symbols-only-nerd-font"
 cask "poke-token-bar"

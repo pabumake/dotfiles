@@ -1,20 +1,55 @@
 ---
 layout: default
-title: Ghostty, Herdr, and Yazi
+title: Herdr desktop app, Yazi, and retired terminal configs
 ---
 
-# Ghostty, Herdr, and Yazi
+# Herdr desktop app, Yazi, and retired terminal configs
+
+## Herdr desktop app
+
+The macOS bootstrap installs [Herdr through Homebrew](https://formulae.brew.sh/cask/herdr-app)
+on Apple Silicon and stows `herdr-app/.config/herdr-app` into
+`~/.config/herdr-app`. Its personal configuration uses native Cmd shortcuts,
+Catppuccin Mocha with fixed dark appearance, and notification sounds.
+Ctrl+B remains available to terminal programs. Configuration reloads on save.
+
+Select the `pabu` layout for macOS system notifications. Use the agent list's
+sort menu to select **Grouped by space**. Layout selection and agent sorting
+are local runtime state and stay outside Git.
+
+| Key | Action |
+| --- | --- |
+| `Cmd+/` / `Cmd+,` | Help / settings |
+| `Cmd+N` / `Cmd+Shift+N` / `Cmd+Option+W` | New / rename / close workspace |
+| `Cmd+P` / `Cmd+Shift+G` | Workspace picker / new worktree |
+| `Cmd+Option+[` / `Cmd+Option+]` | Previous / next workspace |
+| `Cmd+T` / `F2` / `Cmd+W` | New / rename / close tab |
+| `Cmd+Shift+[` / `Cmd+Shift+]` | Previous / next tab |
+| `Cmd+1` through `Cmd+9` | Select tab |
+| `Cmd+D` / `Cmd+Shift+D` | Split pane right / down |
+| `Cmd+Option+arrow` | Focus pane |
+| `Cmd+Ctrl+[` / `Cmd+Ctrl+]` | Previous / next pane |
+| `Cmd+Ctrl+arrow` | Resize pane |
+| `Cmd+Shift+R` | Rename pane |
+| `Cmd+Shift+W` / `Cmd+Shift+Enter` | Close / zoom pane |
+| `Cmd+B` | Toggle sidebar |
+| `Cmd+Shift+O` | Follow latest notification target |
+| `Cmd+Shift+Q` | Close window while terminals keep running |
+| `Ctrl+V` | Paste image into a remote terminal |
+
+`Cmd+Option+H` keeps macOS Hide Others. Use `Cmd+Option+Left` to focus left.
+Scrollback editing has no direct GUI equivalent; `Cmd+F` searches history.
+
+## Historical terminal configurations
 
 > **Retired:** the Herdr TUI and Ghostty are retired on all platforms. Their
 > Stow folders now live under `sunset/` and the Herdr desktop app
-> (`herdr-app/`, installed from <https://releases.herdr.dev/app/download>)
-> supersedes the TUI. The sections below are kept for historical reference and
-> for the still-managed Yazi configuration.
+> (`herdr-app/`) supersedes the TUI. The old prefix shortcuts and Stow/reload
+> instructions below describe the retired setup. Yazi remains managed.
 
-Herdr is the primary terminal workspace layer. It owns workspaces, tabs, panes,
-navigation, splits, zoom, resize mode, and its sidebar. Both bootstraps link the
-shared Herdr and Yazi configs. The Ghostty keybindings below describe the
-managed macOS config; Omarchy retains its own Ghostty configuration and shortcuts.
+The retired Herdr TUI owned workspaces, tabs, panes, navigation, splits, zoom,
+resize mode, and its sidebar. The Ghostty and prefix keybindings below document
+that earlier configuration.
 
 ## Yazi file manager
 

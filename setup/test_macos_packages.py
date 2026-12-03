@@ -98,8 +98,9 @@ else:
         path.write_text("#!/bin/bash\n" + body + "\n")
         path.chmod(0o755)
 
-    def invoke(self, *args, success=True):
-        result = subprocess.run(["/bin/bash", str(self.script), "--local-pass", "--yes",
+    def invoke(self, *args, success=True, assume_yes=True):
+        yes_args = ["--yes"] if assume_yes else []
+        result = subprocess.run(["/bin/bash", str(self.script), "--local-pass", *yes_args,
                                  "--repo-dir", str(self.repo), *args],
                                 env=self.env, text=True, capture_output=True)
         if success:
@@ -110,6 +111,22 @@ else:
 
     def commands(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+    def test_sunset_receives_only_selected_flags(self):
+        sunset = self.repo / "scripts/sunset.sh"
+        sunset.write_text('''#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+(Path(os.environ["TEST_ROOT"]) / "sunset-args").write_text(json.dumps(sys.argv[1:]))
+''')
+        for dry_run in (False, True):
+            for assume_yes in (False, True):
+                with self.subTest(dry_run=dry_run, assume_yes=assume_yes):
+                    args = ["--dry-run"] if dry_run else []
+                    self.invoke(*args, assume_yes=assume_yes)
+                    expected = args + (["--yes"] if assume_yes else [])
+                    self.assertEqual(json.loads((self.base / "sunset-args").read_text()),
+                                     expected)
 
     def test_default_run_does_not_read_or_install_trials(self):
         (self.repo / "Brewfile.trials").unlink()

@@ -17,9 +17,10 @@ during cleanup, and it also runs standalone.
 | `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`herdr-app/`) | `scripts/sunset.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
 | `sunset/ghostty/` | 2026-12 | Omarchy's own terminal default | `scripts/sunset.sh` uninstalls the `ghostty` cask; Omarchy removes the `ghostty` package |
 
-The Herdr desktop app (`herdr-app/`) is installed from
-`https://releases.herdr.dev/app/install.sh` on both macOS and Omarchy and
-self-updates. Neither bootstrap manages a terminal default anymore.
+The Herdr desktop app (`herdr-app/`) is installed through the official Homebrew
+`herdr-app` cask on Apple Silicon Macs and from
+`https://releases.herdr.dev/app/install.sh` on Omarchy. The app self-updates.
+Neither bootstrap manages a terminal default anymore.
 
 ## Adding a new retirement
 

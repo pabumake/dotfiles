@@ -7,11 +7,11 @@ HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/in
 DEFAULT_REPO_DIR="${HOME}/src/dotfiles"
 
 FORMULAE=(git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node)
-CASKS=(aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
+CASKS=(aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
 REPLACED_CASKS=(caffeine flameshot caskhub)
 VORSSAINT_SETTINGS_RELATIVE="vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then
-  CASKS+=(vorssaint)
+  CASKS+=(herdr-app vorssaint)
 fi
 STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager)
 TRUSTED_FORMULAE=(felixkratz/formulae/borders)
@@ -530,30 +530,12 @@ cleanup_retired_packages() {
   local sunset_args=()
   [ "${DRY_RUN}" -eq 1 ] && sunset_args+=(--dry-run)
   [ "${ASSUME_YES}" -eq 1 ] && sunset_args+=(--yes)
-  "${REPO_DIR}/scripts/sunset.sh" "${sunset_args[@]}" \
+  # Bash 3.2 treats empty arrays as unset under set -u.
+  "${REPO_DIR}/scripts/sunset.sh" ${sunset_args[@]+"${sunset_args[@]}"} \
     || die "Sunset step failed; see scripts/sunset.sh"
 }
 
 cleanup_retired_packages
-
-install_herdr_app() {
-  heading "Herdr app"
-  if [ -d "/Applications/Herdr.app" ] && [ "${UPGRADE}" -eq 0 ]; then
-    note "Herdr is already installed; it self-updates. Use --upgrade to reinstall."
-    return 0
-  fi
-  local action="Install"
-  [ -d "/Applications/Herdr.app" ] && action="Reinstall"
-  note "${action} Herdr via https://releases.herdr.dev/app/install.sh"
-  if [ "${DRY_RUN}" -eq 0 ] && ! confirm "${action} Herdr from the official installer?"; then
-    note "Skipped."
-    return 0
-  fi
-  run /bin/sh -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh' \
-    || die "Herdr installation failed"
-}
-
-install_herdr_app
 
 heading "ZMK Studio"
 ZMK_STUDIO_ARGS=("${REPO_DIR}/scripts/install-zmk-studio.sh")
