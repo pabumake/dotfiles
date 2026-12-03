@@ -25,9 +25,8 @@
 .env.*
 !.env.example
 
-# exlcude cliamp user data
+# cliamp config holds OAuth secrets; keep it local (resume.json is tracked)
 sunset/cliamp/.config/cliamp/config.toml
-sunset/cliamp/.config/cliamp/resume.json
 
 # Runtime state and repository-local caches
 *.log
