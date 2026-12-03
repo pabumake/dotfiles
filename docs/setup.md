@@ -79,6 +79,7 @@ Additional installation paths have their own controls:
 | Standard Homebrew packages | `Brewfile` | Every bootstrap; upgrades require `--upgrade` |
 | Trial Homebrew packages | `Brewfile.trials` | Only with `--include-trials` |
 | ZMK Studio | `scripts/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
+| Herdr app | Official installer (`install_herdr_app` in `setup/bootstrap.sh`) | Every bootstrap; self-updating, reinstalled only with `--upgrade` |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
 | Shared agent skills | `scripts/setup-skills.sh` | When OpenCode or Hermes is detected; bypass with `--skip-skills` |
 
@@ -94,13 +95,13 @@ chattymin/tap
 ### Formulae
 
 ```text
-git rsync stow starship eza herdr borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node
+git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node
 ```
 
 ### Casks
 
 ```text
-ghostty aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
+aerospace swipeaerospace poke-token-bar font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
 ```
 
 On Apple Silicon, bootstrap also installs `vorssaint`. Vorssaint does not ship
@@ -120,11 +121,15 @@ first; `--yes` accepts this ordinary prompt. Intel systems skip the cleanup
 because Vorssaint is unavailable there. Menu-bar providers retain their separate
 confirmed removal workflow.
 
-Cliamp is retired. Every run checks for its installed formula and offers to
-uninstall it, including runs where all standard packages are already installed.
-`--yes` accepts removal; `--dry-run` only prints it. The old `bjarneo/cliamp` tap
-is removed when no other installed package uses it. User data and unrelated
-dependencies are retained.
+Retired tools are removed by `scripts/sunset.sh`, which every bootstrap runs
+during its cleanup phase (it also runs standalone). It uninstalls Cliamp's
+formula and removes the `bjarneo/cliamp` tap when no other installed package
+uses it, uninstalls the retired Herdr TUI formula and the Ghostty cask, and
+removes any stale Stow symlinks left in `~/.config` that still point into the
+repository's `sunset/` tree. Each step is idempotent, prompts before
+uninstalling, and honors `--dry-run` and `--yes`. User data and unrelated
+dependencies are retained. The retired packages' Stow folders live under
+`sunset/` in the repository.
 
 On Homebrew versions that enforce tap trust, bootstrap checks the current trust
 configuration and asks before adding any missing entries. Trust is limited to
@@ -325,7 +330,7 @@ checkout. The Omarchy bootstrap always uses the current checkout directly.
 ## Stow packages
 
 ```text
-aerospace borders ghostty herdr nvim starship yazi zsh gh-manager
+aerospace borders herdr-app nvim starship yazi zsh gh-manager
 ```
 
 Each package repeats the path it creates below the home directory:
@@ -333,16 +338,17 @@ Each package repeats the path it creates below the home directory:
 ```text
 ~/.aerospace.toml             → aerospace/.aerospace.toml
 ~/.config/borders/bordersrc   → borders/.config/borders/bordersrc
-~/.config/ghostty/            → ghostty/.config/ghostty/
-~/.config/herdr/config.toml   → herdr/.config/herdr/config.toml
+~/.config/herdr-app/          → herdr-app/.config/herdr-app/
 ~/.config/nvim/               → nvim/.config/nvim/
 ~/.config/starship.toml       → starship/.config/starship.toml
 ~/.config/yazi/yazi.toml      → yazi/.config/yazi/yazi.toml
 ~/.config/yazi/theme.toml     → yazi/.config/yazi/theme.toml
 ```
 
-Herdr runtime logs, sockets, and session state remain ordinary files in
-`~/.config/herdr`; Stow manages only `config.toml` there.
+The Herdr desktop app rewrites several files under `~/.config/herdr-app`; Stow
+manages only the user-authored `settings.json`, `keys.json`, and
+`AGENTS.local.md`. The app itself is installed from its official installer, not
+through Stow.
 
 The bootstrap inventories targets before running `stow --restow`. Correct links
 into this repository are treated as managed. Every run performs a complete

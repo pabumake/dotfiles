@@ -5,6 +5,12 @@ title: Ghostty, Herdr, and Yazi
 
 # Ghostty, Herdr, and Yazi
 
+> **Retired:** the Herdr TUI and Ghostty are retired on all platforms. Their
+> Stow folders now live under `sunset/` and the Herdr desktop app
+> (`herdr-app/`, installed from <https://releases.herdr.dev/app/download>)
+> supersedes the TUI. The sections below are kept for historical reference and
+> for the still-managed Yazi configuration.
+
 Herdr is the primary terminal workspace layer. It owns workspaces, tabs, panes,
 navigation, splits, zoom, resize mode, and its sidebar. Both bootstraps link the
 shared Herdr and Yazi configs. The Ghostty keybindings below describe the
@@ -87,7 +93,7 @@ The shared config uses the Catppuccin theme with automatic theme switching
 disabled. It sorts the agent panel by spaces, displays status as symbols,
 delivers toasts through system notifications, and enables notification sounds.
 Onboarding is disabled. These settings apply on both platforms and live in
-`herdr/.config/herdr/config.toml` alongside the keybindings.
+`sunset/herdr/.config/herdr/config.toml` alongside the keybindings.
 
 ## How the Herdr prefix works
 
@@ -203,7 +209,7 @@ On macOS, also validate the managed Ghostty config and list active bindings:
 
 ```bash
 /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config \
-  --config-file="$HOME/src/dotfiles/ghostty/.config/ghostty/config.ghostty"
+  --config-file="$HOME/src/dotfiles/sunset/ghostty/.config/ghostty/config.ghostty"
 /Applications/Ghostty.app/Contents/MacOS/ghostty +list-keybinds
 ```
 
@@ -217,9 +223,9 @@ Restore Ghostty's earlier configuration:
 ```bash
 cd ~/src/dotfiles
 git restore --source=terminal-pre-herdr-keymap-20260810 -- \
-  ghostty/.config/ghostty/config.ghostty
+  sunset/ghostty/.config/ghostty/config.ghostty
 /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config \
-  --config-file=ghostty/.config/ghostty/config.ghostty
+  --config-file=sunset/ghostty/.config/ghostty/config.ghostty
 ```
 
 Return Herdr to its built-in defaults by removing only its Stow link:

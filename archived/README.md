@@ -1,29 +1,33 @@
 # Archived / sunset packages
 
-Tools that this repo has retired on **macOS** but may still ship on other
-platforms. Nothing lives here as a stow package — only this index and the
-pointer to `scripts/sunset.sh`, which removes the installed artifacts.
+Tools this repo has fully retired. Their Stow-package folders now live under
+`sunset/` at the repository root, out of the active Stow selection on every
+platform.
 
-Sunset only means "no longer stowed or installed on macOS by
-`setup/bootstrap.sh`". The underlying stow-package folders stay at the repo
-root when another platform (e.g. Omarchy, `setup/omarchy_bootstrap.py`) still
-uses them.
+Retirement means "no longer stowed or installed by `setup/bootstrap.sh`
+(macOS) or `setup/omarchy_bootstrap.py` (Omarchy)". `scripts/sunset.sh` removes
+the installed artifacts and any stale Stow symlinks; both bootstraps call it
+during cleanup, and it also runs standalone.
 
-## Retired on macOS
+## Retired
 
-| Stow package | Retired | Replaced by | Still used on | Removal driver |
-|---|---|---|---|---|
-| `herdr/` (TUI) | 2026-12 | `herdr-app/` stow package | Omarchy | `scripts/sunset.sh` uninstalls the `herdr` formula |
-| `ghostty/` | 2026-12 | `herdr-app` terminal | Omarchy | `scripts/sunset.sh` uninstalls the `ghostty` cask |
+| Stow package | Retired | Replaced by | Removal driver |
+|---|---|---|---|
+| `sunset/cliamp/` | 2026-08 | `mole` (macOS) | `scripts/sunset.sh` uninstalls the `cliamp` formula and the `bjarneo/cliamp` tap; Omarchy removes the `cliamp` package |
+| `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`herdr-app/`) | `scripts/sunset.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
+| `sunset/ghostty/` | 2026-12 | Omarchy's own terminal default | `scripts/sunset.sh` uninstalls the `ghostty` cask; Omarchy removes the `ghostty` package |
 
-The macOS `Brewfile` and `STOW_PACKAGES` in `setup/bootstrap.sh` no longer
-reference these. Omarchy-side wiring (`setup/omarchy_bootstrap.py`,
-`setup/test_omarchy_bootstrap.py`) still does.
+The Herdr desktop app (`herdr-app/`) is installed from
+`https://releases.herdr.dev/app/install.sh` on both macOS and Omarchy and
+self-updates. Neither bootstrap manages a terminal default anymore.
 
 ## Adding a new retirement
 
-1. Remove the package from the macOS `STOW_PACKAGES` and from `Brewfile`.
+1. Remove the package from the macOS `STOW_PACKAGES` and `Brewfile`, and from
+   the Omarchy `PACKAGES`/`DEPENDENCIES`; add it to `RETIRED_PACKAGES`.
 2. Add a `sunset_<name>()` function in `scripts/sunset.sh` and call it from
    that script's `main()`.
-3. Add a row to the table above.
-4. If no platform still uses the stow package, delete the folder.
+3. Move the Stow-package folder into `sunset/` and update any path references
+   (`.gitignore`, bootstrap validation, the `remove_stow_symlink` globs).
+4. Add a row to the table above.
+5. Update `setup/test_macos_packages.py` and `setup/test_omarchy_bootstrap.py`.

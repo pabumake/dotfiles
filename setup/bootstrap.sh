@@ -526,35 +526,6 @@ else
 fi
 
 cleanup_retired_packages() {
-  local installed_packages
-  local item
-  local untap_cliamp=1
-  heading "Retired packages"
-  if brew list --formula cliamp >/dev/null 2>&1; then
-    note "Remove: cliamp"
-    if [ "${DRY_RUN}" -eq 0 ] && ! confirm "Uninstall retired cliamp?"; then
-      die "Cliamp removal declined."
-    fi
-    run env HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula cliamp || die "Could not uninstall cliamp"
-  else
-    note "Cliamp is already absent."
-  fi
-  if brew tap | /usr/bin/grep -Fxq bjarneo/cliamp; then
-    installed_packages="$(brew list --full-name)" || die "Could not inspect installed Homebrew packages"
-    for item in ${installed_packages}; do
-      case "${item}" in
-        cliamp|bjarneo/cliamp/cliamp) ;; # Ignore the planned removal during dry runs.
-        bjarneo/cliamp/*)
-          note "Keeping bjarneo/cliamp because ${item} still uses it."
-          untap_cliamp=0
-          break ;;
-      esac
-    done
-    if [ "${untap_cliamp}" -eq 1 ]; then
-      run brew untap bjarneo/cliamp || die "Could not remove the retired cliamp tap"
-    fi
-  fi
-
   heading "Sunset archived tools"
   local sunset_args=()
   [ "${DRY_RUN}" -eq 1 ] && sunset_args+=(--dry-run)
@@ -564,6 +535,25 @@ cleanup_retired_packages() {
 }
 
 cleanup_retired_packages
+
+install_herdr_app() {
+  heading "Herdr app"
+  if [ -d "/Applications/Herdr.app" ] && [ "${UPGRADE}" -eq 0 ]; then
+    note "Herdr is already installed; it self-updates. Use --upgrade to reinstall."
+    return 0
+  fi
+  local action="Install"
+  [ -d "/Applications/Herdr.app" ] && action="Reinstall"
+  note "${action} Herdr via https://releases.herdr.dev/app/install.sh"
+  if [ "${DRY_RUN}" -eq 0 ] && ! confirm "${action} Herdr from the official installer?"; then
+    note "Skipped."
+    return 0
+  fi
+  run /bin/sh -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh' \
+    || die "Herdr installation failed"
+}
+
+install_herdr_app
 
 heading "ZMK Studio"
 ZMK_STUDIO_ARGS=("${REPO_DIR}/scripts/install-zmk-studio.sh")

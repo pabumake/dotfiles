@@ -10,8 +10,6 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | `borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
 | `herdr-app` | macOS | Herdr desktop app: settings, keys, and agent notes |
 | `zsh` | macOS | Shell configuration and aliases |
-| `ghostty` | Omarchy | Terminal appearance and host-level shortcuts |
-| `herdr` | Omarchy | Terminal workspaces, tabs, panes, and navigation (TUI) |
 | `nvim` | Both | Neovim configuration |
 | `starship` | Both | Shell prompt |
 | `yazi` | Both | Terminal file management with rich previews |
@@ -20,13 +18,14 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | `omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugins |
 | `omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
 
-The bootstraps select the packages for their platform. Omarchy keeps its own
-Ghostty configuration. The legacy `bash/.bashrc` is not installed by either
-bootstrap. Menu-bar preferences and the optional Input Remapper preset use
-separate helpers rather than Stow. On macOS the retired `ghostty` and `herdr`
-(TUI) stow packages are no longer installed by `setup/bootstrap.sh`; its
-retired-packages phase delegates removal of the Homebrew packages and stale
-symlinks to `scripts/sunset.sh`. See `archived/README.md` for the full list.
+The bootstraps select the packages for their platform. The legacy `bash/.bashrc`
+is not installed by either bootstrap. Menu-bar preferences and the optional
+Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
+`ghostty`, and `herdr` (TUI) stow packages are retired on all platforms, moved
+under `sunset/`, and no longer installed by either bootstrap; the cleanup phase
+delegates removal of the packages and stale symlinks to `scripts/sunset.sh`. The
+Herdr desktop app is installed from its official installer on both platforms.
+See `archived/README.md` for the full list.
 
 On macOS, bootstrap offers [Hidden Bar](https://github.com/dwarvesf/hidden),
 [Thaw](https://github.com/thaw-app/Thaw), or no menu-bar manager. The choice is

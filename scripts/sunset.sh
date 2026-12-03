@@ -98,11 +98,45 @@ remove_stow_symlink() {
   note "Leaving ${path} alone (points outside the retired tree: ${dest})"
 }
 
+# -------- retired: cliamp (music player, replaced by mole) --------
+
+sunset_cliamp() {
+  local untap=1 installed_packages item
+  heading "Retired: cliamp"
+  if formula_installed cliamp; then
+    note "Uninstall formula: cliamp"
+    if confirm "Uninstall retired cliamp formula?"; then
+      run env HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula cliamp \
+        || die "Could not uninstall cliamp"
+    else
+      note "Skipped."
+    fi
+  else
+    note "cliamp formula is already absent."
+  fi
+  if brew_available && brew tap | /usr/bin/grep -Fxq bjarneo/cliamp; then
+    installed_packages="$(brew list --full-name)" \
+      || die "Could not inspect installed Homebrew packages"
+    for item in ${installed_packages}; do
+      case "${item}" in
+        cliamp|bjarneo/cliamp/cliamp) ;; # Ignore the planned removal during dry runs.
+        bjarneo/cliamp/*)
+          note "Keeping bjarneo/cliamp because ${item} still uses it."
+          untap=0
+          break ;;
+      esac
+    done
+    if [ "${untap}" -eq 1 ]; then
+      run brew untap bjarneo/cliamp || die "Could not remove the retired cliamp tap"
+    fi
+  fi
+}
+
 # -------- retired: herdr (TUI, replaced by herdr-app) --------
 
 sunset_herdr() {
-  heading "Retired on macOS: herdr (TUI)"
-  remove_stow_symlink ".config/herdr/config.toml" "*dotfiles/herdr/*"
+  heading "Retired: herdr (TUI)"
+  remove_stow_symlink ".config/herdr/config.toml" "*dotfiles/sunset/herdr/*" "*dotfiles/herdr/*"
   if formula_installed herdr; then
     note "Uninstall formula: herdr"
     if confirm "Uninstall retired herdr formula?"; then
@@ -116,11 +150,11 @@ sunset_herdr() {
   fi
 }
 
-# -------- retired: ghostty (replaced by herdr-app terminal) --------
+# -------- retired: ghostty (replaced by Omarchy's default terminal) --------
 
 sunset_ghostty() {
-  heading "Retired on macOS: ghostty"
-  remove_stow_symlink ".config/ghostty/config.ghostty" "*dotfiles/ghostty/*"
+  heading "Retired: ghostty"
+  remove_stow_symlink ".config/ghostty/config.ghostty" "*dotfiles/sunset/ghostty/*" "*dotfiles/ghostty/*"
   if cask_installed ghostty; then
     note "Uninstall cask: ghostty"
     if confirm "Uninstall retired ghostty cask?"; then
@@ -139,6 +173,7 @@ main() {
   if ! brew_available; then
     note "Homebrew is not on PATH; only stale symlinks will be removed."
   fi
+  sunset_cliamp
   sunset_herdr
   sunset_ghostty
   heading "Sunset complete"

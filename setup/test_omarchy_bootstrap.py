@@ -34,14 +34,18 @@ class BootstrapTests(unittest.TestCase):
         (self.omarchy / "default/bashrc").write_text(self.original)
         (self.home / ".bashrc").write_text(self.original)
         (self.home / ".config/ghostty").mkdir(parents=True)
-        (self.home / ".config/xdg-terminals.list").write_text(bootstrap.TERMINAL_ID + "\n")
+        # Herdr app is detected via a launcher entry; pre-create one so tests
+        # don't attempt the network installer.
+        apps = self.home / ".local/share/applications"
+        apps.mkdir(parents=True)
+        (apps / "herdr.desktop").write_text("[Desktop Entry]\nName=Herdr\n")
         self.command("xdg-settings", 'if [[ "$1" == get ]]; then echo zen.desktop; else exit 98; fi')
         self.command("xdg-mime", 'case "$3" in\n'
                      'x-scheme-handler/keeper) echo keeperpasswordmanager.desktop ;;\n'
                      'x-scheme-handler/steam*) echo steam.desktop ;;\n'
                      '*) echo zen.desktop ;;\nesac')
         # Package managers are stubbed; all file linking uses the real GNU Stow.
-        self.command("pacman", '[[ "$2" != cliamp ]]')
+        self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr && "$2" != ghostty ]]')
         self.command("sudo", "echo unexpected-sudo >&2; exit 99")
         self.command("systemctl", "exit 0")
         self.command("omarchy", "echo unexpected-package-install >&2; exit 99")
@@ -171,11 +175,11 @@ class BootstrapTests(unittest.TestCase):
         external.mkdir()
         (external / "config.toml").write_text("external config")
         (self.home / ".config").mkdir(exist_ok=True)
-        (self.home / ".config/herdr").symlink_to(external, target_is_directory=True)
+        (self.home / ".config/nvim").symlink_to(external, target_is_directory=True)
         result = self.invoke("--yes", "--backup-conflicts")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((external / "config.toml").read_text(), "external config")
-        self.assertFalse((self.home / ".config/herdr").is_symlink())
+        self.assertFalse((self.home / ".config/nvim").is_symlink())
 
     def test_symlinked_bashrc_requires_skip_bash(self):
         bashrc = self.home / ".bashrc"
@@ -212,14 +216,13 @@ class BootstrapTests(unittest.TestCase):
         Path(self.env["TEST_STATE"]).mkdir()
         self.command("yay", "exit 99")
         self.command("pacman", 'case "$2" in\n'
-                     'cliamp) exit 1 ;;\n'
-                     'keeper-password-manager|zen-browser-bin|input-remapper-git|wowup-cf-bin|steam|ghostty) [[ -f "$TEST_STATE/$2" ]] ;;\n'
+                     'cliamp|herdr|ghostty) exit 1 ;;\n'
+                     'keeper-password-manager|zen-browser-bin|input-remapper-git|wowup-cf-bin|steam) [[ -f "$TEST_STATE/$2" ]] ;;\n'
                      '*) exit 0 ;;\nesac')
         self.command("omarchy", 'echo "$*" >> "$TEST_STATE/commands"\n'
                      'case "$*" in\n'
                      '"pkg aur add keeper-password-manager zen-browser-bin input-remapper-git wowup-cf-bin") touch "$TEST_STATE/keeper-password-manager" "$TEST_STATE/zen-browser-bin" "$TEST_STATE/input-remapper-git" "$TEST_STATE/wowup-cf-bin" ;;\n'
                      '"install gaming steam") touch "$TEST_STATE/steam" ;;\n'
-                     '"install terminal ghostty") touch "$TEST_STATE/ghostty"; echo com.mitchellh.ghostty.desktop > "$HOME/.config/xdg-terminals.list" ;;\n'
                      '*) exit 99 ;;\nesac')
         before = self.snapshot()
         result = self.invoke("--dry-run")
@@ -230,14 +233,14 @@ class BootstrapTests(unittest.TestCase):
         result = self.invoke("--gaming", "--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("install gaming steam", result.stdout)
-        self.assertIn("install terminal ghostty", result.stdout)
+        self.assertIn("already installed (self-updating)", result.stdout)
         self.assertIn("pkg aur add keeper-password-manager zen-browser-bin input-remapper-git wowup-cf-bin", result.stdout)
         self.assertEqual(before, self.snapshot())
         self.assertFalse((Path(self.env["TEST_STATE"]) / "commands").exists())
         result = self.invoke("--gaming", "--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         commands = (Path(self.env["TEST_STATE"]) / "commands").read_text()
-        self.assertEqual(len(commands.splitlines()), 3)
+        self.assertEqual(len(commands.splitlines()), 2)
         result = self.invoke("--gaming", "--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((Path(self.env["TEST_STATE"]) / "commands").read_text(), commands)
@@ -301,6 +304,34 @@ class BootstrapTests(unittest.TestCase):
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(log.read_text(), "pacman -R --noconfirm cliamp\n")
+
+    def test_herdr_app_installed_when_launcher_entry_absent_and_tui_retired(self):
+        installer = self.base / "install.sh"
+        installer.write_text("echo installer-ran\n")
+        log = self.base / "removal-log"
+        self.env.update(TEST_REMOVALS=str(log))
+        # herdr and ghostty are installed (retired); cliamp is not.
+        self.command("pacman", 'case "$2" in herdr|ghostty) exit 0 ;; cliamp) exit 1 ;; *) exit 0 ;; esac')
+        self.command("sudo", 'echo "$*" >> "$TEST_REMOVALS"')
+        # Remove the pre-seeded launcher entry so the app looks absent, and make
+        # the installer create one so verification passes.
+        (self.home / ".local/share/applications/herdr.desktop").unlink()
+        self.command("curl", 'cat "%s"' % installer)
+        self.command("sh", 'if [ "$1" = -c ]; then eval "$2"; else '
+                     'mkdir -p "$HOME/.local/share/applications"; '
+                     'printf "[Desktop Entry]\\nName=Herdr\\n" > "$HOME/.local/share/applications/herdr.desktop"; fi')
+        result = self.invoke("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Would run: curl -fsSL https://releases.herdr.dev/app/install.sh | sh", result.stdout)
+        self.assertIn("sudo pacman -R --noconfirm herdr ghostty", result.stdout)
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".local/share/applications/herdr.desktop").exists())
+        self.assertEqual(log.read_text(), "pacman -R --noconfirm herdr ghostty\n")
+        # A second run sees the launcher entry and skips the installer.
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("already installed (self-updating)", result.stdout)
 
     def test_conflicts_prevent_retired_package_removal(self):
         (self.home / ".config/starship.toml").write_text("keep me")

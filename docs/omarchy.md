@@ -36,26 +36,34 @@ this entry point does not update the checkout or provide an upgrade flag.
 
 ## Shared configuration and packages
 
-Stow links `herdr`, `nvim`, `starship`, `yazi`, `gh-manager`, `omarchy-bash`,
+Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `omarchy-bash`,
 `omarchy-desktop`, and `omarchy-handy` below your home directory, with directory
 folding disabled. Configuration lives under `~/.config`; the Handy adapters
 also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are
 rejected rather than redirected unexpectedly.
 
-Missing terminal dependencies are installed using `omarchy pkg add`: Git, Stow, Herdr,
+Missing terminal dependencies are installed using `omarchy pkg add`: Git, Stow,
 Starship, eza, Yazi, Neovim, ripgrep, fd, fzf, lazygit, FFmpeg, 7zip,
 jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, and JetBrains
 Mono Nerd Font. Node.js and npm are added only if `node` is absent from PATH,
-preserving an available mise runtime. Herdr is available from the
-Omarchy package repository.
+preserving an available mise runtime.
 Packages already installed are not explicitly upgraded. If package mirrors
 are stale, complete the normal Omarchy system update before retrying.
 
-Cliamp is retired. If installed, bootstrap removes it with
-`sudo pacman -R --noconfirm cliamp` after setup approval. It retains dependencies
-and user data. `--dry-run` reports the removal without running it; later runs
-skip removal once Cliamp is absent.
+The Herdr desktop app is installed from its official script
+(`curl -fsSL https://releases.herdr.dev/app/install.sh | sh`), which adds Herdr
+to your app launcher and sets up herdr-core if it is absent. The app then
+self-updates. Bootstrap runs the installer only when no Herdr launcher entry is
+found; `--dry-run` reports the plan without running it.
+
+Cliamp, the Herdr TUI, and Ghostty are retired. If installed, bootstrap removes
+them with `sudo pacman -R --noconfirm ...` after setup approval, retaining
+dependencies and user data. `--dry-run` reports the removal without running it;
+later runs skip removal once the packages are absent. Their Stow folders live
+under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI;
+retiring Ghostty leaves the terminal default to Omarchy's own choice — this
+bootstrap no longer manages the terminal.
 
 `--include-trials` opts into the `TRIAL_DEPENDENCIES` and `TRIAL_AUR_PACKAGES`
 lists in `setup/omarchy_bootstrap.py` for that run. Both lists are currently
@@ -63,8 +71,7 @@ empty. Orion is configured only in the separate macOS `Brewfile.trials`.
 Without the flag, trial packages are left installed and are not upgraded.
 
 `gh-manager` is configuration-only; its binary is not installed. Neovim installs
-plugins on first launch. The bootstrap checks Herdr's config before replacing
-files, but does not restart running Herdr sessions.
+plugins on first launch.
 
 ## Desktop applications and defaults
 
@@ -73,7 +80,6 @@ files, but does not restart running Herdr sessions.
 | Keeper Password Manager | `omarchy pkg aur add keeper-password-manager` | `keeper://` links |
 | Zen Browser | `omarchy pkg aur add zen-browser-bin` | Browser, HTTP/HTTPS links, HTML/XHTML files |
 | Steam (gaming) | `omarchy install gaming steam` | `steam://` and `steamlink://` links |
-| Ghostty | `omarchy install terminal ghostty` | Omarchy terminal launcher |
 | Handy | `omarchy pkg aur add handy-bin` | Offline speech-to-text, Omarchy dictation backend |
 | Input Remapper (gaming) | `omarchy pkg aur add input-remapper-git` | Graphical device-specific key remapping |
 | WowUp-CF (gaming) | `omarchy pkg aur add wowup-cf-bin` | WoW addon manager with CurseForge support |
@@ -164,27 +170,23 @@ autoload preferences alone; game action bindings must be configured in-game.
 
 ### Desktop associations
 
-Defaults use `xdg-settings`, `xdg-mime`, and Omarchy's terminal installer.
-The desktop IDs are `zen.desktop`, `keeperpasswordmanager.desktop`,
-`steam.desktop`, and `com.mitchellh.ghostty.desktop`; Steam associations are
-managed only with `--gaming`. The script removes the
-shell's `BROWSER` variable only from the default-setting subprocess environment
-so it cannot block `xdg-settings`. Unrelated associations such as mail and PDFs
-are preserved. Keeper is registered for its own URI scheme; this does not
-configure browser autofill.
+Defaults use `xdg-settings` and `xdg-mime`.
+The desktop IDs are `zen.desktop`, `keeperpasswordmanager.desktop`, and
+`steam.desktop`; Steam associations are managed only with `--gaming`. The script
+removes the shell's `BROWSER` variable only from the default-setting subprocess
+environment so it cannot block `xdg-settings`. Unrelated associations such as
+mail and PDFs are preserved. Keeper is registered for its own URI scheme; this
+does not configure browser autofill.
 
-Existing MIME preference files and the terminal preference list are backed up
-before changes. Defaults are checked after setting them and skipped on later
-runs when already correct. Symlinked preference files that need edits are
-rejected before installation. Changing the default terminal uses Omarchy's
-single-terminal preference list, replacing any previous fallback order; the
-original list is backed up.
+Existing MIME preference files are backed up before changes. Defaults are
+checked after setting them and skipped on later runs when already correct.
+Symlinked preference files that need edits are rejected before installation.
+This bootstrap does not manage the default terminal; retiring Ghostty leaves the
+terminal choice to Omarchy.
 
-Ghostty is excluded from Stow on Omarchy, preserving its shortcuts, dynamic
-theme, and Linux settings. If its configuration directory is absent, Omarchy's
-terminal installer supplies its stock configuration. Hyprland uses the desktop overlay
-described below. The shell configuration stays local; only the dock entry is managed.
-macOS-only packages are excluded. The macOS bootstrap and its Stow selection are unchanged.
+Hyprland uses the desktop overlay described below. The shell configuration stays
+local; only the dock entry is managed. macOS-only packages are excluded. The
+macOS bootstrap and its Stow selection are unchanged.
 
 ## Desktop overlay
 
@@ -323,7 +325,7 @@ the existing content:
 ```
 
 The overlay adds `cls`, `ll`, and `y` (Yazi with directory changes on exit).
-Omarchy keeps ownership of `ls`, `h` (Herdr), the editor, PATH, and tool
+Omarchy keeps ownership of `ls`, the editor, PATH, and tool
 initialization. The shared Starship file changes the prompt's appearance
 without initializing Starship a second time. Open a new Bash shell to apply.
 
@@ -354,7 +356,7 @@ To undo links from this bootstrap:
 
 ```bash
 stow --delete --dir="$HOME/src/dotfiles" --target="$HOME" \
-  herdr nvim starship yazi gh-manager omarchy-bash omarchy-desktop omarchy-handy
+  nvim starship yazi gh-manager omarchy-bash omarchy-desktop omarchy-handy
 ```
 
 Then restore the desired files and desktop preferences from the printed backup directory. Restore

@@ -12,9 +12,9 @@ import tempfile
 
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGES = ("herdr", "nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy")
+PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy")
 DEPENDENCIES = (
-    "git", "stow", "herdr", "starship", "eza", "yazi", "neovim", "ripgrep",
+    "git", "stow", "starship", "eza", "yazi", "neovim", "ripgrep",
     "fd", "fzf", "lazygit", "ffmpeg", "7zip", "jq", "poppler",
     "zoxide", "resvg", "imagemagick", "tree-sitter-cli",
     "ttf-jetbrains-mono-nerd",
@@ -26,8 +26,8 @@ GAMING_AUR_PACKAGES = ("input-remapper-git", "wowup-cf-bin")
 # Opt-in packages under evaluation. Orion is currently a macOS-only trial here.
 TRIAL_DEPENDENCIES = ()
 TRIAL_AUR_PACKAGES = ()
-RETIRED_PACKAGES = ("cliamp",)
-TERMINAL_ID = "com.mitchellh.ghostty.desktop"
+RETIRED_PACKAGES = ("cliamp", "herdr", "ghostty")
+HERDR_APP_INSTALL_URL = "https://releases.herdr.dev/app/install.sh"
 MIME_DEFAULTS = {
     "text/html": "zen.desktop",
     "application/xhtml+xml": "zen.desktop",
@@ -46,13 +46,16 @@ def installed(package):
                           stderr=subprocess.DEVNULL).returncode == 0
 
 
-def terminal_selected(home):
-    path = home / ".config/xdg-terminals.list"
-    if not path.exists():
-        return False
-    entries = [line.strip() for line in path.read_text().splitlines()
-               if line.strip() and not line.lstrip().startswith("#")]
-    return bool(entries) and entries[0] == TERMINAL_ID
+def herdr_app_installed(home):
+    # The herdr.dev installer drops a launcher entry; treat any Herdr .desktop
+    # file in the per-user application dirs as proof the app is present.
+    data_home = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local/share")))
+    data_dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    for base in [data_home, *(Path(d) for d in data_dirs if d)]:
+        apps = base / "applications"
+        if apps.is_dir() and any(apps.glob("*[Hh]erdr*.desktop")):
+            return True
+    return False
 
 
 def default_commands(gaming=False):
@@ -209,11 +212,8 @@ def main():
     dictation_change = current_dictation == ""
     if current_dictation not in ("", "handy"):
         print(f"Dictation backend '{current_dictation}' kept; run 'omarchy-dictation-use handy' to switch to Handy.")
-    terminal_change = (not installed("ghostty") or not (home / ".config/ghostty").exists()
-                       or not terminal_selected(home))
+    herdr_app_change = not herdr_app_installed(home)
     defaults, desktop_env = default_commands(args.gaming)
-    if terminal_change and (home / ".config/xdg-terminals.list").is_symlink():
-        raise RuntimeError("xdg-terminals.list is a symlink; refusing to overwrite its owner.")
     mime_preferences = sorted((home / ".config").glob("*mimeapps.list"))
     if defaults:
         for path in mime_preferences:
@@ -224,22 +224,26 @@ def main():
     print("Missing system packages: " + (" ".join(missing) or "none"))
     print("Missing AUR packages: " + (" ".join(missing_aur) or "none"))
     print("Retired packages to remove: " + (" ".join(retired) or "none"))
+    print("Herdr app: " + ("install from " + HERDR_APP_INSTALL_URL if herdr_app_change
+                           else "already installed (self-updating)"))
     print("Trial packages: " + ((" ".join(TRIAL_DEPENDENCIES + TRIAL_AUR_PACKAGES) or "none configured for Omarchy")
                                 if args.include_trials else "skipped; use --include-trials"))
     print("Bash: " + ("append overlay source (with backup)" if bash_text is not None else "no edit"))
-    print("Ghostty shortcuts preserved; Hyprland desktop overlay managed through hooks")
-    print("Defaults: Zen browser, Ghostty terminal, Keeper URI handler"
+    print("Hyprland desktop overlay managed through hooks")
+    print("Defaults: Zen browser, Keeper URI handler"
           + (", Steam URI handlers" if args.gaming else ""))
     print("Gaming setup: " + ("Steam, Input Remapper, WowUp-CF" if args.gaming else "skipped (use --gaming)"))
     if dictation_change:
         print("Planned: omarchy-dictation-use handy")
-    for command in removals + applications + ([["omarchy", "install", "terminal", "ghostty"]] if terminal_change else []) + defaults:
+    for command in removals + applications + defaults:
         print("Planned: " + shlex.join(command))
     for path in conflicts:
         print(f"Conflict (backup required): {path}")
     if args.dry_run:
         if missing:
             print("Would run: " + shlex.join(["omarchy", "pkg", "add", *missing]))
+        if herdr_app_change:
+            print("Would run: curl -fsSL " + HERDR_APP_INSTALL_URL + " | sh")
         print("Dry run complete; no files, packages, or Git state changed.")
         return
     if conflicts and not args.backup_conflicts:
@@ -255,7 +259,6 @@ def main():
         run(*command)
     run("bash", "-n", REPO / "omarchy-bash/.config/pabu-dotfiles/bash.sh")
     run("bash", "-n", REPO / "omarchy-handy/.local/bin/omarchy-dictation-handy")
-    run("herdr", "config", "check", env={**os.environ, "HERDR_CONFIG_PATH": str(REPO / "herdr/.config/herdr/config.toml")})
 
     backup = None
 
@@ -274,15 +277,12 @@ def main():
             shutil.copy2(path, destination, follow_symlinks=False)
         return destination
 
-    # Omarchy seeds its own Ghostty config only when the directory is absent.
-    # Its terminal installer also sets xdg-terminal-exec's preference file.
-    if terminal_change:
-        preferences = home / ".config/xdg-terminals.list"
-        if preferences.exists():
-            backup_path(preferences)
-        run("omarchy", "install", "terminal", "ghostty")
-        if not installed("ghostty") or not terminal_selected(home):
-            raise RuntimeError("Ghostty installation or terminal default verification failed.")
+    # Herdr is a self-updating GUI app installed from its official script; it
+    # adds itself to the app launcher. The installer is idempotent.
+    if herdr_app_change:
+        run("sh", "-c", f"curl -fsSL {shlex.quote(HERDR_APP_INSTALL_URL)} | sh")
+        if not herdr_app_installed(home):
+            raise RuntimeError("Herdr app installation did not add a launcher entry.")
     if defaults:
         for path in mime_preferences:
             backup_path(path)
@@ -322,8 +322,8 @@ def main():
     if dictation_change:
         run("omarchy-dictation-use", "handy")
     run(*stow, "--simulate")
-    print("Complete. Open a new Bash shell; use h for Herdr and y for Yazi.")
-    print("Neovim installs its plugins on first launch. Existing Herdr sessions were not restarted.")
+    print("Complete. Open a new Bash shell; use y for Yazi. Launch Herdr from your app launcher.")
+    print("Neovim installs its plugins on first launch.")
 
 
 if __name__ == "__main__":
