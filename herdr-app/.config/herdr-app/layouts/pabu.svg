@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+<rect width="640" height="400" rx="12" fill="#181825"/>
+<rect x="170" y="42" width="460" height="324" rx="10" fill="#1e1e2e" stroke="#313244"/>
+<g fill="#cba6f7"><rect x="14" y="18" width="86" height="12" rx="4"/><rect x="184" y="14" width="78" height="16" rx="6"/></g>
+<g fill="#45475a"><rect x="14" y="66" width="125" height="12" rx="4"/><rect x="14" y="96" width="102" height="10" rx="4"/><rect x="14" y="126" width="114" height="10" rx="4"/><rect x="14" y="230" width="124" height="10" rx="4"/><rect x="14" y="260" width="102" height="10" rx="4"/></g>
+<text x="190" y="86" fill="#a6e3a1" font-family="monospace" font-size="14">~ $</text>
+<rect x="232" y="74" width="8" height="17" fill="#f5e0dc"/>
+<text x="186" y="390" fill="#a6adc8" font-family="monospace" font-size="12">Catppuccin · Cmd keys · system notifications</text>
+</svg>

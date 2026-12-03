@@ -43,3 +43,23 @@ sunset/cliamp/.config/cliamp/config.toml
 # Python bootstrap/test caches
 __pycache__/
 *.py[cod]
+
+# Herdr writes its shipped files and runtime state into the stowed directory.
+# Keep only personal configuration, layouts, themes, and mods in Git.
+/herdr-app/.config/herdr-app/*
+!/herdr-app/.config/herdr-app/AGENTS.local.md
+!/herdr-app/.config/herdr-app/keys.json
+!/herdr-app/.config/herdr-app/settings.json
+!/herdr-app/.config/herdr-app/layouts/
+/herdr-app/.config/herdr-app/layouts/*
+!/herdr-app/.config/herdr-app/layouts/pabu.json
+!/herdr-app/.config/herdr-app/layouts/pabu.svg
+!/herdr-app/.config/herdr-app/themes/
+/herdr-app/.config/herdr-app/themes/*
+!/herdr-app/.config/herdr-app/themes/catppuccin-mocha.json
+!/herdr-app/.config/herdr-app/mods/
+/herdr-app/.config/herdr-app/mods/*
+!/herdr-app/.config/herdr-app/mods/pabu-*/
+/herdr-app/.config/herdr-app/mods/pabu-*/gpui-kit.d.ts
+/herdr-app/.config/herdr-app/mods/pabu-*/herdr.d.ts
+/herdr-app/.config/herdr-app/mods/pabu-*/jsconfig.json
