@@ -13,7 +13,7 @@ VORSSAINT_SETTINGS_RELATIVE="vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then
   CASKS+=(herdr-app vorssaint)
 fi
-STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager claude)
+STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager claude codex)
 TRUSTED_FORMULAE=(felixkratz/formulae/borders)
 TRUSTED_CASKS=(mediosz/tap/swipeaerospace nikitabobko/tap/aerospace chattymin/tap/poke-token-bar)
 
@@ -1038,9 +1038,12 @@ restore_conflicts() {
 heading "Stow plan"
 printf '    Packages:'; for package_name in "${STOW_PACKAGES[@]}"; do printf ' %s' "${package_name}"; done; printf '\n'
 note "Target: ${HOME}"
-# Claude Code keeps sessions and state in ~/.claude: it must be a real directory
-# so Stow links only statusline.sh instead of folding the directory into the repo.
-[ -d "${HOME}/.claude" ] || run mkdir -p "${HOME}/.claude" || die "Could not create ~/.claude"
+# Claude Code and Codex keep sessions and state in ~/.claude and ~/.codex: they
+# must be real directories so Stow links only the status line scripts instead of
+# folding the directories into the repo.
+for agent_dir in "${HOME}/.claude" "${HOME}/.codex"; do
+  [ -d "${agent_dir}" ] || run mkdir -p "${agent_dir}" || die "Could not create ${agent_dir}"
+done
 collect_conflicts
 
 CONFLICT_BACKUP_DIR=""
@@ -1118,6 +1121,12 @@ claude_settings_args=(apply)
 "${REPO_DIR}/scripts/claude-settings.sh" "${claude_settings_args[@]}" || \
   die "Claude Code settings merge did not complete"
 
+heading "Codex status line"
+codex_settings_args=(apply)
+[ "${DRY_RUN}" -eq 0 ] || codex_settings_args+=(--dry-run)
+"${REPO_DIR}/scripts/codex-settings.sh" "${codex_settings_args[@]}" || \
+  die "Codex status line setup did not complete"
+
 heading "JankyBorders service"
 note "JankyBorders will run as a persistent per-user login service with automatic restart."
 borders_service_args=(enable)
@@ -1146,6 +1155,11 @@ else
   /bin/zsh -n "${REPO_DIR}/scripts/migrate-stale-projects.sh" || die "Code archive utility validation failed"
   /bin/bash -n "${REPO_DIR}/claude/.claude/statusline.sh" || die "Claude Code status line validation failed"
   "${REPO_DIR}/scripts/claude-settings.sh" status || die "Claude Code settings validation failed"
+  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "${REPO_DIR}/codex/.codex/statusline.py" \
+    || die "Codex status line validation failed"
+  if command -v codex >/dev/null 2>&1; then
+    "${REPO_DIR}/scripts/codex-settings.sh" status || die "Codex status line settings validation failed"
+  fi
 
   command -v yazi >/dev/null 2>&1 || die "Yazi executable was not found"
   command -v ya >/dev/null 2>&1 || die "Yazi CLI executable was not found"

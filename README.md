@@ -15,6 +15,7 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | `yazi` | Both | Terminal file management with rich previews |
 | `gh-manager` | Both | GitHub Manager configuration; binary installed separately |
 | `claude` | macOS | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/claude-settings.sh` |
+| `codex` | macOS | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/codex-settings.sh` |
 | `omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
 | `omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugins |
 | `omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
