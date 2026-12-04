@@ -13,7 +13,7 @@ VORSSAINT_SETTINGS_RELATIVE="vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then
   CASKS+=(herdr-app vorssaint)
 fi
-STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager)
+STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager claude)
 TRUSTED_FORMULAE=(felixkratz/formulae/borders)
 TRUSTED_CASKS=(mediosz/tap/swipeaerospace nikitabobko/tap/aerospace chattymin/tap/poke-token-bar)
 
@@ -1038,6 +1038,9 @@ restore_conflicts() {
 heading "Stow plan"
 printf '    Packages:'; for package_name in "${STOW_PACKAGES[@]}"; do printf ' %s' "${package_name}"; done; printf '\n'
 note "Target: ${HOME}"
+# Claude Code keeps sessions and state in ~/.claude: it must be a real directory
+# so Stow links only statusline.sh instead of folding the directory into the repo.
+[ -d "${HOME}/.claude" ] || run mkdir -p "${HOME}/.claude" || die "Could not create ~/.claude"
 collect_conflicts
 
 CONFLICT_BACKUP_DIR=""
@@ -1109,6 +1112,12 @@ else
   note "Login message unchanged; use --with-hushlogin to create ~/.hushlogin."
 fi
 
+heading "Claude Code settings"
+claude_settings_args=(apply)
+[ "${DRY_RUN}" -eq 0 ] || claude_settings_args+=(--dry-run)
+"${REPO_DIR}/scripts/claude-settings.sh" "${claude_settings_args[@]}" || \
+  die "Claude Code settings merge did not complete"
+
 heading "JankyBorders service"
 note "JankyBorders will run as a persistent per-user login service with automatic restart."
 borders_service_args=(enable)
@@ -1135,6 +1144,8 @@ else
   /bin/bash -n "${REPO_DIR}/aerospace/.config/aerospace/start-swipeaerospace.sh" || die "SwipeAeroSpace startup helper validation failed"
   /bin/bash -n "${REPO_DIR}/scripts/trackpad-gestures.sh" || die "Trackpad gesture helper validation failed"
   /bin/zsh -n "${REPO_DIR}/scripts/migrate-stale-projects.sh" || die "Code archive utility validation failed"
+  /bin/bash -n "${REPO_DIR}/claude/.claude/statusline.sh" || die "Claude Code status line validation failed"
+  "${REPO_DIR}/scripts/claude-settings.sh" status || die "Claude Code settings validation failed"
 
   command -v yazi >/dev/null 2>&1 || die "Yazi executable was not found"
   command -v ya >/dev/null 2>&1 || die "Yazi CLI executable was not found"
