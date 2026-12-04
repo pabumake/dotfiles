@@ -10,6 +10,7 @@ or timeout stops polling until the provider is reselected in /statusline.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -32,15 +33,18 @@ MAIN_BRANCHES = {"main", "master"}      # green; any other branch is amber
 
 # Model rarity: the newest version is legendary, each older minor version of
 # the same major steps down once; older majors are common. "mini"/"nano"
-# variants step down once more. Update LATEST_VERSION when new models ship.
-LATEST_VERSION = (6, 2)
+# variants step down once more. The newest version is read from Codex's model
+# list (models_cache.json); FALLBACK_LATEST is used when that is unavailable.
+FALLBACK_LATEST = (6, 2)
 
-EFFORT_TIER = {"max": 4, "xhigh": 4, "high": 3, "medium": 2, "low": 1, "minimal": 0}
+# Same scale as the Claude status line
+EFFORT_TIER = {"max": 4, "xhigh": 3, "high": 2, "medium": 1, "low": 0}
 
 # WoW item quality colors
 RARITY = {4: "#ff8000", 3: "#a335ee", 2: "#0070dd", 1: "#1eff00", 0: "#ffffff"}
 POOR = "#9d9d9d"
-GREEN, YELLOW, RED = "#1eff00", "#ffd700", "#ff3b30"
+# Terminal palette (ANSI), like the Claude status line's \033[32m/33m/31m
+GREEN, YELLOW, RED = "green", "yellow", "red"
 WHITE, AMBER, DIM = "#ffffff", "#ffaf00", "#808080"
 
 # Hack Nerd Font icons
@@ -54,7 +58,44 @@ I_5H = "\U000F051F"      # md-timer_sand
 I_WEEK = "\U000F0A33"    # md-calendar_week
 # --------------------------------------------------------------------------
 
+# Debugging: `touch ~/.codex/statusline-debug` makes every read save the raw
+# snapshot to ~/.codex/statusline-state.json; delete the flag to stop.
+CODEX_DIR = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+DEBUG_FLAG = os.path.join(CODEX_DIR, "statusline-debug")
+DEBUG_DUMP = os.path.join(CODEX_DIR, "statusline-state.json")
+
 _branch_cache = {}  # cwd -> (expires_at, branch)
+
+
+def version(model_id):
+    m = re.search(r"gpt-(\d+)(?:\.(\d+))?", model_id or "")
+    return (int(m.group(1)), int(m.group(2) or 0)) if m else None
+
+
+def latest_version():
+    try:
+        with open(os.path.join(CODEX_DIR, "models_cache.json")) as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return FALLBACK_LATEST
+    slugs = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("slug"), str):
+                slugs.append(node["slug"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(data)
+    versions = [v for v in map(version, slugs) if v]
+    return max(versions) if versions else FALLBACK_LATEST
+
+
+LATEST_VERSION = latest_version()
 
 
 def text(s, color=None, bold=False):
@@ -75,10 +116,10 @@ def rarity(tier):
 
 
 def model_tier(model_id):
-    m = re.search(r"gpt-(\d+)(?:\.(\d+))?", model_id or "")
-    if not m:
+    v = version(model_id)
+    if not v:
         return 0
-    major, minor = int(m.group(1)), int(m.group(2) or 0)
+    major, minor = v
     if major != LATEST_VERSION[0]:
         return 0 if major < LATEST_VERSION[0] else 4
     tier = 4 - max(0, LATEST_VERSION[1] - minor)
@@ -150,13 +191,19 @@ def render(state):
             loc.append(text(f"{I_BRANCH} {branch}", GREEN if branch in MAIN_BRANCHES else AMBER))
         items.append(group(*loc))
 
-    tokens = ((thread.get("usage") or {}).get("context") or {}).get("used_tokens")
+    ctx = (thread.get("usage") or {}).get("context") or {}
+    tokens = ctx.get("used_tokens")
+    pct, size = ctx.get("used_percentage"), ctx.get("context_window_size")
+    if not tokens and pct is not None and size:
+        tokens = round(pct * size / 100)
     if tokens:
         c = traffic(tokens, CTX_WARN, CTX_CRIT)
         label = f"{I_CTX} {round(tokens / 1000)}k"
         if tokens >= CTX_CRIT:
             label = f"{I_WARN} {label}"
         items.append(text(label, c, tokens >= CTX_CRIT))
+    elif pct is not None:  # only a percentage: color it like the limits
+        items.append(text(f"{I_CTX} {int(pct)}%", traffic(pct, LIM_WARN, LIM_CRIT)))
 
     for icon, w in limit_windows(state.get("account") or {}):
         pct = w["used_percent"]
@@ -191,6 +238,12 @@ def respond(method, params):
         if params.get("uri") != URI:
             raise ValueError("Unknown resource URI")
         state = params.get("_meta", {}).get("com.openai/codex-statusline-state", {})
+        if os.path.exists(DEBUG_FLAG):
+            try:
+                with open(DEBUG_DUMP, "w") as fh:
+                    json.dump(state, fh, indent=2)
+            except OSError:
+                pass
         try:
             tree = render(state)
         except Exception as exc:  # never stop the footer over a rendering bug
