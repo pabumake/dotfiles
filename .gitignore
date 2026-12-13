@@ -40,6 +40,9 @@ sunset/cliamp/.config/cliamp/config.toml
 # Work Spaces
 *work-*.*
 
+# Theme tool backups (machine paths; previous versions live in Git)
+.theme-backups/
+
 # Python bootstrap/test caches
 __pycache__/
 *.py[cod]
