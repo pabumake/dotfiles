@@ -81,7 +81,7 @@ Additional installation paths have their own controls:
 | ZMK Studio | `scripts/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
 | Herdr app | Official Homebrew `herdr-app` cask in `Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
-| Shared agent skills | `scripts/setup-skills.sh` | When OpenCode or Hermes is detected; bypass with `--skip-skills` |
+| Shared agent skills | `scripts/setup-skills.sh` | When a supported agent CLI is detected; bypass with `--skip-skills` |
 
 ### Taps
 
@@ -246,8 +246,8 @@ does not install its binary or GitHub CLI.
 
 ## Agent skills
 
-Bootstrap detects OpenCode and Hermes through `PATH`, user-local CLI locations,
-and the Apple Silicon and Intel Homebrew prefixes. If either is installed,
+Bootstrap detects Codex, Claude Code, OpenCode, and Hermes through `PATH`,
+user-local CLI locations, and the Apple Silicon and Intel Homebrew prefixes. If any is installed,
 `scripts/setup-skills.sh` runs the installer from
 [pabumake/skills](https://github.com/pabumake/skills). The helper can also run
 separately from the rest of the macOS setup:

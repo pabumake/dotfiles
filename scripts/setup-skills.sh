@@ -14,7 +14,7 @@ usage() {
   cat <<'USAGE'
 Usage: setup-skills.sh [options]
 
-Set up shared skills when OpenCode or Hermes is installed.
+Set up shared skills for detected Codex, Claude Code, OpenCode, or Hermes.
 
   --repo-dir PATH                 Skills checkout (default: ~/src/skills,
                                  reusing ~/Documents/skills when present)
@@ -66,13 +66,15 @@ find_tool() {
   return 1
 }
 
+codex_bin="$(find_tool codex || true)"
+claude_bin="$(find_tool claude || true)"
 opencode_bin="$(find_tool opencode || true)"
 hermes_bin="$(find_tool hermes || true)"
-if [ -z "$opencode_bin" ] && [ -z "$hermes_bin" ]; then
-  note "Skills skipped: neither OpenCode nor Hermes is installed."
+if [ -z "$codex_bin" ] && [ -z "$claude_bin" ] && [ -z "$opencode_bin" ] && [ -z "$hermes_bin" ]; then
+  note "Skills skipped: no supported agent CLI is installed."
   exit 0
 fi
-for binary in "$opencode_bin" "$hermes_bin"; do
+for binary in "$codex_bin" "$claude_bin" "$opencode_bin" "$hermes_bin"; do
   [ -z "$binary" ] || PATH="${binary%/*}:$PATH"
 done
 export PATH
@@ -87,6 +89,8 @@ case "$REPO_DIR" in /*) ;; *) die "--repo-dir must be absolute" ;; esac
 
 note "Skills repository: $REPO_DIR"
 note "Source: $REPOSITORY_URL"
+note "Codex: ${codex_bin:-not installed}"
+note "Claude Code: ${claude_bin:-not installed}"
 note "OpenCode: ${opencode_bin:-not installed}"
 note "Hermes: ${hermes_bin:-not installed}"
 note "The installer links local skills, refreshes the selected baseline via GitHub/npm, and configures Hermes."

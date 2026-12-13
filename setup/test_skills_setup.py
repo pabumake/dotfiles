@@ -84,6 +84,18 @@ printf '%s\\n' "$@" > "$HOME/installer-args"
         self.assertIn(str(legacy), result.stdout)
         self.assertIn("installer preview", result.stdout)
 
+    def test_codex_only_machine_gets_default_skills(self):
+        (self.bin / "opencode").rename(self.bin / "codex")
+        result = self.run_phase("--repo-dir", str(self.checkout), "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("installer preview", result.stdout)
+
+    def test_claude_only_machine_gets_default_skills(self):
+        (self.bin / "opencode").rename(self.bin / "claude")
+        result = self.run_phase("--repo-dir", str(self.checkout), "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("installer preview", result.stdout)
+
     def test_bootstrap_help_exposes_skill_options(self):
         result = subprocess.run(["/bin/bash", str(REPO / "setup/bootstrap.sh"), "--help"],
                                 env=self.env, capture_output=True, text=True, check=True)
