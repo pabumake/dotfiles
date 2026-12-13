@@ -76,7 +76,13 @@ class BootstrapTests(unittest.TestCase):
         self.env = {**os.environ, "HOME": str(self.home), "OMARCHY_PATH": str(self.omarchy),
                     "PATH": f"{self.bin}:{os.environ['PATH']}",
                     "XDG_CONFIG_HOME": str(self.home / ".config"),
-                    "XDG_STATE_HOME": str(self.home / ".local/state")}
+                    "XDG_STATE_HOME": str(self.home / ".local/state"),
+                    "PYTHONDONTWRITEBYTECODE": "1"}
+
+        # Exercise the shared helper without network or the developer's skills checkout.
+        checkout = self.home / "src/skills"
+        (checkout / ".git").mkdir(parents=True, exist_ok=True)
+        (checkout / "install.sh").write_text("#!/bin/bash\n# --dry-run supported\necho fixture-skills-installer\n")
 
     def command(self, name, body):
         if name == "omarchy":
@@ -86,6 +92,8 @@ class BootstrapTests(unittest.TestCase):
         path.chmod(0o755)
 
     def invoke(self, *args):
+        args = ("--skills-repo-dir", str(self.home / "src/skills"), "--no-repo-update", *args)
+
         command = ["bash", str(bootstrap.REPO / "setup/bootstrap-omarchy.sh")]
         if sys.platform != "linux":
             # Fixtures emulate Omarchy; permit package-manager tests on macOS too.
@@ -100,6 +108,23 @@ class BootstrapTests(unittest.TestCase):
     def snapshot(self):
         return {str(p.relative_to(self.home)): (os.readlink(p) if p.is_symlink() else
                 p.read_bytes() if p.is_file() else None) for p in self.home.rglob("*")}
+
+    def test_optional_wiki_preview_is_read_only(self):
+        vault = self.home / "vault"
+        before = self.snapshot()
+        result = self.invoke("--dry-run", "--obsidian-llm-wiki", "--obsidian-vault", str(vault))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Obsidian LLM wiki vault:", result.stdout)
+        self.assertFalse(vault.exists())
+        self.assertEqual(before, self.snapshot())
+
+    def test_optional_wiki_apply_uses_selected_vault(self):
+        vault = self.home / "custom vault"
+        result = self.invoke("--yes", "--obsidian-llm-wiki", "--obsidian-vault", str(vault))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        config = json.loads((vault / ".obsidian/app.json").read_text())
+        self.assertEqual(config["newFileFolderPath"], "00-human/00-inbox")
+        self.assertIn("fixture-skills-installer", result.stdout)
 
     def test_dry_run_is_read_only_with_conflicts(self):
         config = self.home / ".config/starship.toml"
@@ -287,7 +312,7 @@ class BootstrapTests(unittest.TestCase):
         state.touch()
         log = self.base / "removal-log"
         self.env.update(TEST_CLIAMP=str(state), TEST_REMOVALS=str(log))
-        self.command("pacman", '[[ "$2" != cliamp || -f "$TEST_CLIAMP" ]]')
+        self.command("pacman", 'case "$2" in herdr|ghostty) exit 1 ;; cliamp) [[ -f "$TEST_CLIAMP" ]] ;; *) exit 0 ;; esac')
         self.command("sudo", '[[ "$*" == "pacman -R --noconfirm cliamp" ]] || exit 99\n'
                      'echo "$*" >> "$TEST_REMOVALS"\nrm "$TEST_CLIAMP"')
         before = self.snapshot()

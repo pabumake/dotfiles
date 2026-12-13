@@ -30,6 +30,8 @@ MENU_BAR_MANAGER=""
 SWITCH_BAR_MANAGER=0
 SKILLS_REPO_DIR=""
 SKIP_SKILLS=0
+OBSIDIAN_LLM_WIKI=0
+OBSIDIAN_VAULT=""
 DEDUPLICATE_HERMES=0
 REPO_DIR="${DEFAULT_REPO_DIR}"
 ORIGINAL_ARGS=("$@")
@@ -55,6 +57,8 @@ Options:
   --switch-bar-manager  Show the menu-bar manager selector again
   --repo-dir PATH       Override ~/src/dotfiles
   --skills-repo-dir PATH Use an existing skills checkout or clone to this path
+  --obsidian-llm-wiki   Initialize the optional agent wiki in an Obsidian vault
+  --obsidian-vault PATH Vault for --obsidian-llm-wiki (no default; prompted if omitted)
   --skip-skills         Skip skill installation and CLI configuration
   --deduplicate-hermes-imports Back up identical imported Hermes skills
   --help                Show this help
@@ -129,6 +133,10 @@ while [ "$#" -gt 0 ]; do
       MENU_BAR_MANAGER="$1"
       ;;
     --switch-bar-manager) SWITCH_BAR_MANAGER=1 ;;
+    --obsidian-llm-wiki) OBSIDIAN_LLM_WIKI=1 ;;
+    --obsidian-vault)
+      shift; [ "$#" -gt 0 ] || die "--obsidian-vault requires a path"
+      OBSIDIAN_VAULT="$1" ;;
     --skip-skills) SKIP_SKILLS=1 ;;
     --deduplicate-hermes-imports) DEDUPLICATE_HERMES=1 ;;
     --skills-repo-dir)
@@ -176,6 +184,14 @@ case "${SKILLS_REPO_DIR}" in
   ""|/*) ;;
   *) die "--skills-repo-dir must be an absolute path" ;;
 esac
+
+if [ "$OBSIDIAN_LLM_WIKI" -eq 1 ]; then
+  case "$OBSIDIAN_VAULT" in
+    /*) ;;
+    "") [ "$ASSUME_YES" -eq 0 ] || die "--obsidian-llm-wiki with --yes requires --obsidian-vault PATH" ;;
+    *) die "--obsidian-vault must be an absolute path" ;;
+  esac
+fi
 
 find_brew() {
   if command -v brew >/dev/null 2>&1; then
@@ -1104,6 +1120,19 @@ if [ "$SKIP_SKILLS" -eq 0 ]; then
   [ "$DEDUPLICATE_HERMES" -eq 0 ] || skills_args+=(--deduplicate-hermes-imports)
   [ -z "$SKILLS_REPO_DIR" ] || skills_args+=(--repo-dir "$SKILLS_REPO_DIR")
   /bin/bash "$REPO_DIR/scripts/setup-skills.sh" ${skills_args[@]+"${skills_args[@]}"} || die "Skill setup did not complete"
+fi
+
+if [ "$OBSIDIAN_LLM_WIKI" -eq 1 ]; then
+  heading "Obsidian LLM wiki"
+  wiki_args=()
+  [ -z "$OBSIDIAN_VAULT" ] || wiki_args+=(--vault "$OBSIDIAN_VAULT")
+  [ "$DRY_RUN" -eq 0 ] || wiki_args+=(--dry-run)
+  [ "$ASSUME_YES" -eq 0 ] || wiki_args+=(--yes)
+  /bin/bash "$REPO_DIR/scripts/setup-obsidian-llm-wiki.sh" ${wiki_args[@]+"${wiki_args[@]}"} || die "Obsidian wiki setup did not complete"
+  agent_access_args=()
+  [ "$DRY_RUN" -eq 0 ] || agent_access_args+=(--dry-run)
+  [ "$ASSUME_YES" -eq 0 ] || agent_access_args+=(--yes)
+  /bin/bash "$REPO_DIR/scripts/setup-obsidian-agent-access.sh" ${agent_access_args[@]+"${agent_access_args[@]}"} || die "Obsidian agent access setup did not complete"
 fi
 
 configure_archive_migration_link

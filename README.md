@@ -186,3 +186,9 @@ inspiration here:
 
 The Neovim lockfile contains the complete pinned plugin list; those projects and
 their contributors are appreciated as well.
+
+Obsidian skills are part of the default agent catalog. Add
+`--obsidian-llm-wiki` to either bootstrap to initialize an optional agent-maintained
+vault, with `--obsidian-vault PATH` to select its location. See
+[Obsidian agent wiki setup](docs/setup.md#obsidian-agent-wiki) for preview,
+repeat-run behavior, and preservation of local instructions and learned history.

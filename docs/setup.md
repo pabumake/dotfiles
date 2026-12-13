@@ -489,3 +489,115 @@ The repository is configured as a Jekyll site in `/docs`. After pushing:
 4. Select `main` and `/docs`, then save.
 
 The resulting site is <https://pabumake.github.io/dotfiles/>.
+
+## Obsidian agent wiki
+
+Machine setup goes through this repository. The default skills phase installs the
+complete official Obsidian skill collection through `~/src/skills`, alongside the
+existing defaults. It runs when Codex, Claude Code, OpenCode, or Hermes is detected.
+The skills repository tracks the unchanged upstream snapshot, revision, license,
+and file hashes. It owns agent-specific links and preserves foreign conflicts.
+Skill installation does not install every external tool mentioned by a skill.
+
+The wiki itself is optional on both platforms:
+
+```bash
+./setup/bootstrap.sh --obsidian-llm-wiki --obsidian-vault /path/to/vault --dry-run
+./setup/bootstrap.sh --obsidian-llm-wiki --obsidian-vault /path/to/vault
+./setup/bootstrap-omarchy.sh --obsidian-llm-wiki --obsidian-vault /path/to/vault --dry-run
+```
+
+There is no default vault. Pass `--obsidian-vault /absolute/path`; the macOS
+bootstrap prompts for it when run interactively without `--yes`. Omit the wiki switch on later runs to leave that setup untouched.
+`--skip-skills` bypasses skill installation, independently of wiki setup. On
+Omarchy, `--skills-repo-dir` and `--no-repo-update` configure the shared skills
+phase just as on macOS.
+
+To initialize or inspect only the vault without running the package/bootstrap
+phases:
+
+```bash
+/bin/bash scripts/setup-obsidian-llm-wiki.sh --vault /path/to/vault --dry-run
+/bin/bash scripts/setup-obsidian-llm-wiki.sh --vault /path/to/vault --yes
+```
+
+The helper creates human capture and agent inbox, sources, wiki, and work
+folders. It copies tracked templates for root and agent instructions, Obsidian
+tooling, and the initial improvement log. It changes only the new-note location
+settings in `.obsidian/app.json`, retaining all other values and backing up the
+original when changed. It does not import documents, run models, change sync settings,
+install another sync service, or publish anything.
+
+Templates are in `setup/obsidian-llm-wiki`. Existing instruction files that differ
+are preserved with a printed comparison. Matching files are adopted. Files last
+written by setup can be updated on later runs only while their content still
+matches the recorded applied hash. Local refinements stay intact. The helper
+records the current template version, applied hashes, and pending comparisons in
+`01-robots/.setup-state.json`. Existing `IMPROVEMENTS.md` is always retained,
+including an empty or locally edited log. Merge desired template changes into
+existing instructions deliberately; a later run recognizes exact template matches.
+
+Setup validates all planned targets and JSON before writing. It rejects symlinked
+setup targets and makes individual writes atomically. It checks files again before
+replacement; a failure can leave earlier safe changes applied, so rerun after
+resolving the reported issue. Repeat runs preserve unchanged file timestamps.
+`--dry-run` makes no writes, network requests, or app calls.
+
+Core search and extraction dependencies already belong to the platform package
+lists. The helper reports missing commands and leaves provisioning to bootstrap.
+The Obsidian desktop app and CLI registration are separate prerequisites for app
+operations. Enable Settings > General > Command line interface in the running
+app, then check `obsidian help`. The helper does not launch the app or claim that
+executable presence establishes connectivity. File-based wiki work remains usable.
+
+Run the isolated tests with:
+
+```bash
+python3 -B -m unittest discover -s setup -p 'test_obsidian_llm_wiki.py'
+python3 -B -m unittest discover -s setup -p 'test_skills_setup.py'
+```
+
+## Obsidian CLI access from agents on macOS
+
+The optional `--obsidian-llm-wiki` bootstrap phase also runs
+`scripts/setup-obsidian-agent-access.sh`. To configure access separately:
+
+```bash
+cd ~/src/dotfiles
+bash scripts/setup-obsidian-agent-access.sh --dry-run
+bash scripts/setup-obsidian-agent-access.sh
+codex --profile obsidian --cd /path/to/vault
+```
+
+The helper merges the absolute path to `~/.obsidian-cli.sock` into Claude's
+`sandbox.network.allowUnixSockets`, preserving other entries and sandbox
+settings. It creates `~/.codex/obsidian.config.toml` with a named permission profile
+called `obsidian`. The Codex permission profile extends `:workspace` and enables the
+network proxy with this socket allowlisted. It adds no external network domains.
+Existing global settings remain unchanged. Other inherited or managed domain
+rules may still apply. The proxy feature is selected only in the named config
+profile.
+
+Backups use `.obsidian-access.bak`; unchanged runs do not write files. An
+existing backup blocks a later change until reviewed. The helper validates both
+configs before writing and refuses user-owned `obsidian.config.toml` files or symlinked
+configuration paths. Use Python 3.11 or newer, as the existing Codex settings
+helper also requires.
+
+Codex's beta permission profiles are overridden by legacy `sandbox_mode`
+settings or a `--sandbox` argument. Check user, project and selected profile
+configuration before using `--profile obsidian`. Managed requirements or the
+hosting app can also determine effective access. Do not remove an organization's
+restrictions to make this profile work. A desktop session that still reports a
+legacy sandbox policy has not established that this profile is active.
+
+Keep Obsidian running with its CLI enabled. Start a fresh Claude session or the
+named Codex profile, then ask the agent to run `obsidian help`, list
+`obsidian vaults verbose`, confirm `vault=<name> vault info=path`, and read an
+explicit vault-relative path. A successful command typed by the user does not
+verify access from the agent's sandbox. Socket access permits writes through
+Obsidian as well as reads; vault ownership rules still apply. The helper does
+not change socket permissions, install a CLI, or enable all Unix sockets.
+
+References: [Codex permission profiles](https://learn.chatgpt.com/docs/permissions)
+and [Claude socket settings](https://code.claude.com/docs/en/settings-reference#sandbox-network-allowunixsockets).

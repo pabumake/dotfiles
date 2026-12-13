@@ -154,7 +154,16 @@ def main():
     parser.add_argument("--gaming", action="store_true",
                         help="Also install the gaming setup: Steam, Input Remapper, WowUp-CF")
     parser.add_argument("--skip-bash", action="store_true", help="Link the overlay without editing ~/.bashrc")
+    parser.add_argument("--obsidian-llm-wiki", action="store_true", help="Initialize the optional Obsidian agent wiki")
+    parser.add_argument("--obsidian-vault", help="Absolute vault path for the optional wiki (no default)")
+    parser.add_argument("--skip-skills", action="store_true", help="Skip the shared agent skills phase")
+    parser.add_argument("--skills-repo-dir", help="Select the shared skills checkout")
+    parser.add_argument("--no-repo-update", action="store_true", help="Use the current skills checkout without fetching")
     args = parser.parse_args()
+    if args.obsidian_llm_wiki and not args.obsidian_vault:
+        parser.error("--obsidian-llm-wiki requires --obsidian-vault PATH; there is no default vault")
+    if args.obsidian_llm_wiki and not Path(args.obsidian_vault).is_absolute():
+        parser.error("--obsidian-vault must be an absolute path")
     home = Path.home()
     omarchy = Path(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"))
     if sys.platform != "linux" or not (omarchy / "default/bash/rc").is_file():
@@ -239,7 +248,21 @@ def main():
         print("Planned: " + shlex.join(command))
     for path in conflicts:
         print(f"Conflict (backup required): {path}")
+    skills_command = ["bash", str(REPO / "scripts/setup-skills.sh")]
+    if args.skills_repo_dir:
+        skills_command += ["--repo-dir", args.skills_repo_dir]
+    if args.no_repo_update:
+        skills_command += ["--no-repo-update"]
+    if args.yes:
+        skills_command += ["--yes"]
+    wiki_command = ["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"), "--vault", args.obsidian_vault or ""]
+    if args.yes:
+        wiki_command += ["--yes"]
     if args.dry_run:
+        if not args.skip_skills:
+            run(*skills_command, "--dry-run")
+        if args.obsidian_llm_wiki:
+            run(*wiki_command, "--dry-run")
         if missing:
             print("Would run: " + shlex.join(["omarchy", "pkg", "add", *missing]))
         if herdr_app_change:
@@ -322,6 +345,10 @@ def main():
     if dictation_change:
         run("omarchy-dictation-use", "handy")
     run(*stow, "--simulate")
+    if not args.skip_skills:
+        run(*skills_command)
+    if args.obsidian_llm_wiki:
+        run(*wiki_command)
     print("Complete. Open a new Bash shell; use y for Yazi. Launch Herdr from your app launcher.")
     print("Neovim installs its plugins on first launch.")
 
