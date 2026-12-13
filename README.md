@@ -8,7 +8,7 @@ Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu
 | --- | --- | --- |
 | `aerospace` | macOS | Omachy-inspired tiling and workspace management |
 | `borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
-| `herdr-app` | macOS | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
+| `herdr-app` | macOS, Omarchy | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
 | `zsh` | macOS | Shell configuration and aliases |
 | `nvim` | Both | Neovim configuration |
 | `starship` | Both | Shell prompt |

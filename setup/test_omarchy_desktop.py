@@ -185,7 +185,7 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
     def test_known_binding_migrates_and_hook_reloads_with_dofile(self):
-        binding = (self.manager.source / 'bindings.lua').read_text().split('\n', 1)[1]
+        binding = (self.manager.source / 'bindings.lua').read_text().split('\n\n', 1)[0].split('\n', 1)[1]
         old = '-- keep me\n' + binding
         result = desktop.hook_content(old, 'bindings.lua')
         self.assertNotIn('o.bind(', result)

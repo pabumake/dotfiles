@@ -37,7 +37,7 @@ this entry point does not update the checkout or provide an upgrade flag.
 ## Shared configuration and packages
 
 Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `omarchy-bash`,
-`omarchy-desktop`, and `omarchy-handy` below your home directory, with directory
+`omarchy-desktop`, `omarchy-handy`, and `herdr-app` below your home directory, with directory
 folding disabled. Configuration lives under `~/.config`; the Handy adapters
 also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are
@@ -63,7 +63,9 @@ dependencies and user data. `--dry-run` reports the removal without running it;
 later runs skip removal once the packages are absent. Their Stow folders live
 under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI;
 retiring Ghostty leaves the terminal default to Omarchy's own choice — this
-bootstrap no longer manages the terminal.
+bootstrap no longer manages the terminal. The desktop overlay binds
+`SUPER + RETURN` to `herdr-app`. Herdr has no `-e <command>` mode, so keep one
+terminal emulator installed for `xdg-terminal-exec` (Omarchy menus and TUIs).
 
 `--include-trials` opts into the `TRIAL_DEPENDENCIES` and `TRIAL_AUR_PACKAGES`
 lists in `setup/omarchy_bootstrap.py` for that run. Both lists are currently
@@ -356,7 +358,7 @@ To undo links from this bootstrap:
 
 ```bash
 stow --delete --dir="$HOME/src/dotfiles" --target="$HOME" \
-  nvim starship yazi gh-manager omarchy-bash omarchy-desktop omarchy-handy
+  nvim starship yazi gh-manager omarchy-bash omarchy-desktop omarchy-handy herdr-app
 ```
 
 Then restore the desired files and desktop preferences from the printed backup directory. Restore

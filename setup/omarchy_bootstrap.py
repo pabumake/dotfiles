@@ -12,7 +12,7 @@ import tempfile
 
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy")
+PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy", "herdr-app")
 DEPENDENCIES = (
     "git", "stow", "starship", "eza", "yazi", "neovim", "ripgrep",
     "fd", "fzf", "lazygit", "ffmpeg", "7zip", "jq", "poppler",
