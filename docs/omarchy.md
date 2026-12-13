@@ -36,8 +36,12 @@ this entry point does not update the checkout or provide an upgrade flag.
 
 ## Shared configuration and packages
 
+The Claude Code and Codex status lines match macOS: bootstrap installs Hack Nerd
+Font, then applies `scripts/claude-settings.sh` and, when Codex is installed,
+`scripts/codex-settings.sh`. Both keep the other settings in those files.
+
 Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `omarchy-bash`,
-`omarchy-desktop`, `omarchy-handy`, and `herdr-app` below your home directory, with directory
+`omarchy-desktop`, `omarchy-handy`, `herdr-app`, `claude`, and `codex` below your home directory, with directory
 folding disabled. Configuration lives under `~/.config`; the Handy adapters
 also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are

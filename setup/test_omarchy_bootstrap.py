@@ -48,6 +48,8 @@ class BootstrapTests(unittest.TestCase):
         self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr && "$2" != ghostty ]]')
         self.command("sudo", "echo unexpected-sudo >&2; exit 99")
         self.command("systemctl", "exit 0")
+        self.command("codex", 'if [[ "$1 $2" == "features list" ]]; then '
+                     'echo "tui_extensions_statusline experimental true"; fi')
         self.command("omarchy", "echo unexpected-package-install >&2; exit 99")
         self.command("herdr", "exit 0")
         self.command("omarchy-default-dictation", "echo handy")
@@ -77,6 +79,11 @@ class BootstrapTests(unittest.TestCase):
                     "PATH": f"{self.bin}:{os.environ['PATH']}",
                     "XDG_CONFIG_HOME": str(self.home / ".config"),
                     "XDG_STATE_HOME": str(self.home / ".local/state"),
+                    # Keep the host's launcher entries and agent configs out.
+                    "XDG_DATA_HOME": str(self.home / ".local/share"),
+                    "XDG_DATA_DIRS": str(self.base / "share"),
+                    "CLAUDE_CONFIG_DIR": str(self.home / ".claude"),
+                    "CODEX_HOME": str(self.home / ".codex"),
                     "PYTHONDONTWRITEBYTECODE": "1"}
 
         # Exercise the shared helper without network or the developer's skills checkout.
@@ -399,9 +406,13 @@ class BootstrapTests(unittest.TestCase):
         (self.bin / "xdg-mime").unlink()
         data = self.home / ".local/share"
         apps = data / "applications"
-        apps.mkdir(parents=True)
-        self.env["XDG_DATA_HOME"] = str(data)
-        self.env["XDG_CURRENT_DESKTOP"] = "X-Generic"
+        # A desktop-specific list must not hide the browser being set.
+        self.env["XDG_CURRENT_DESKTOP"] = "Hyprland"
+        (self.home / ".config/hyprland-mimeapps.list").write_text(
+            "[Default Applications]\nx-scheme-handler/http=omarchy-browser.desktop\n"
+            "x-scheme-handler/https=omarchy-browser.desktop\n")
+        (apps / "omarchy-browser.desktop").write_text(
+            "[Desktop Entry]\nName=Browser\nType=Application\nExec=/usr/bin/true %u\n")
         self.env["BROWSER"] = "a-shell-browser-override"
         for desktop in set(bootstrap.MIME_DEFAULTS.values()):
             (apps / desktop).write_text(f"[Desktop Entry]\nName={desktop}\nType=Application\nExec=/usr/bin/true %u\n")
@@ -415,7 +426,8 @@ class BootstrapTests(unittest.TestCase):
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         for mime, desktop in bootstrap.MIME_DEFAULTS.items():
-            current = subprocess.check_output(["xdg-mime", "query", "default", mime], env=self.env, text=True)
+            current = subprocess.check_output(["xdg-mime", "query", "default", mime],
+                                              env={**self.env, "XDG_CURRENT_DESKTOP": ""}, text=True)
             self.assertEqual(current.strip(), desktop)
         self.assertIn("x-scheme-handler/mailto=mail.desktop", preferences.read_text())
         self.assertIn("application/pdf=reader.desktop", preferences.read_text())

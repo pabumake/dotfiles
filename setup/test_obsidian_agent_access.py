@@ -1,6 +1,7 @@
 """Verify settings preservation, repeatability, and failure before mutation."""
 
 import json
+import os
 from pathlib import Path
 import tempfile
 import tomllib
@@ -37,7 +38,7 @@ class AgentAccessTests(unittest.TestCase):
         self.assertEqual(access.claude_config(result, Path('/tmp/socket')), result)
 
     def test_plan_rejects_bad_second_config_before_writing_first(self):
-        with tempfile.TemporaryDirectory(dir="/private/tmp") as directory:
+        with tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir())) as directory:
             root = Path(directory)
             codex, claude = root/'codex', root/'claude'
             codex.mkdir()
@@ -52,7 +53,7 @@ class AgentAccessTests(unittest.TestCase):
             self.assertFalse((codex/'obsidian.config.toml.obsidian-access.bak').exists())
 
     def test_preview_apply_and_repeat(self):
-        with tempfile.TemporaryDirectory(dir="/private/tmp") as directory:
+        with tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir())) as directory:
             root = Path(directory)
             codex, claude = root/'codex', root/'claude'
             codex.mkdir()
@@ -71,7 +72,7 @@ class AgentAccessTests(unittest.TestCase):
                 self.assertEqual(global_config.read_bytes(), original)
 
     def test_backup_preserves_original_and_rejects_overwrite(self):
-        with tempfile.TemporaryDirectory(dir="/private/tmp") as directory:
+        with tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir())) as directory:
             path = Path(directory)/'settings.json'
             path.write_text('{}')
             access.write_config(path, '{}', '{"keep":true}')

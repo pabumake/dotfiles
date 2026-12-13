@@ -88,7 +88,8 @@ case "${COMMAND}" in
     ;;
   apply)
     [ -e "${SCRIPT}" ] || die "Status line script is missing (is the codex package stowed?): ${SCRIPT}"
-    if [ "${DRY_RUN}" -eq 0 ] && [ -f "${CONFIG}" ]; then
+    # Back up only when something will change, so reruns leave the tree alone.
+    if [ "${DRY_RUN}" -eq 0 ] && [ -f "${CONFIG}" ] && ! { feature_on && server_on && provider get; }; then
       cp -p "${CONFIG}" "${CONFIG}.bak" || die "Could not back up ${CONFIG}"
     fi
     if feature_on; then note "Feature ${FEATURE} is enabled"

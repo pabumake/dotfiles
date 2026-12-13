@@ -12,12 +12,12 @@ import tempfile
 
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy", "herdr-app")
+PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy", "herdr-app", "claude", "codex")
 DEPENDENCIES = (
     "git", "stow", "starship", "eza", "yazi", "neovim", "ripgrep",
     "fd", "fzf", "lazygit", "ffmpeg", "7zip", "jq", "poppler",
     "zoxide", "resvg", "imagemagick", "tree-sitter-cli",
-    "ttf-jetbrains-mono-nerd",
+    "ttf-jetbrains-mono-nerd", "ttf-hack-nerd",
 )
 SOURCE_LINE = '[[ -r "$HOME/.config/pabu-dotfiles/bash.sh" ]] && source "$HOME/.config/pabu-dotfiles/bash.sh"'
 AUR_PACKAGES = ("keeper-password-manager", "zen-browser-bin", "handy-bin")
@@ -61,6 +61,10 @@ def herdr_app_installed(home):
 def default_commands(gaming=False):
     # Omarchy's shell exports BROWSER; xdg-settings refuses changes with it set.
     env = {key: value for key, value in os.environ.items() if key != "BROWSER"}
+    # hyprland-mimeapps.list routes links through omarchy-browser.desktop, which
+    # would hide the browser stored in mimeapps.list and fail verification. Query
+    # and set without the desktop name, as omarchy-default-browser does.
+    env["XDG_CURRENT_DESKTOP"] = ""
     commands = []
     browser = subprocess.run(["xdg-settings", "get", "default-web-browser"],
                              env=env, text=True, capture_output=True)
@@ -258,7 +262,12 @@ def main():
     wiki_command = ["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"), "--vault", args.obsidian_vault or ""]
     if args.yes:
         wiki_command += ["--yes"]
+    claude_command = ["bash", str(REPO / "scripts/claude-settings.sh"), "apply"]
+    codex_command = ["bash", str(REPO / "scripts/codex-settings.sh"), "apply"]
     if args.dry_run:
+        # The Codex helper needs the stowed script, so it cannot preview here.
+        print("Would run: " + shlex.join(claude_command))
+        print("Would run: " + shlex.join(codex_command))
         if not args.skip_skills:
             run(*skills_command, "--dry-run")
         if args.obsidian_llm_wiki:
@@ -345,6 +354,8 @@ def main():
     if dictation_change:
         run("omarchy-dictation-use", "handy")
     run(*stow, "--simulate")
+    run(*claude_command)
+    run(*codex_command)
     if not args.skip_skills:
         run(*skills_command)
     if args.obsidian_llm_wiki:
