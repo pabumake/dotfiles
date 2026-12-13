@@ -1,158 +1,170 @@
-"$schema" = 'https://starship.rs/config-schema.json'
-
-format = """
-[](lavender)\
-$os\
-$username\
-[](fg:lavender bg:surface1)\
-$hostname\
-[](fg:surface1 bg:surface0)\
-$directory\
-[](surface0)\
-$c\
-$rust\
-$golang\
-$nodejs\
-$php\
-$java\
-$kotlin\
-$haskell\
-$python\
-$conda\
-$cmd_duration\
-$fill\
-${custom.git_cap}\
-${custom.nogit_cap}\
-$git_branch\
-$git_status\
-${custom.git_to_date_sep}\
-${custom.date}\
-[](fg:lavender bg:surface1)\
-$time\
-[](lavender)\
-$line_break\
-$character"""
-
-palette = 'psalabs_motoway'
+"$schema" = "https://starship.rs/config-schema.json"
+format = "[╭─](corner)[](fg:block)$os$username$hostname[](fg:block)[━](frame)$directory$git_branch$git_status$c$rust$golang$nodejs$php$java$kotlin$haskell$python$conda$docker_context$fill$cmd_duration[](fg:pill)$time[](fg:pill)\n[╰─](corner)$status$character"
+palette = "mmocoder"
 
 [fill]
-symbol = " "
+symbol = "━"
+style = "frame"
 
 [os]
 disabled = false
-style = "bg:lavender fg:crust"
-format = "[ $symbol ]($style)"
+style = "bold fg:os_other bg:block"
+format = "[ ]($style)[$symbol]($style)"
 
 [os.symbols]
-Windows = ""
-Ubuntu = "󰕈"
-SUSE = ""
-Raspbian = "󰐿"
-Mint = "󰣭"
-Macos = "󰀵"
-Manjaro = ""
-Linux = "󰌽"
-Gentoo = "󰣨"
-Fedora = "󰣛"
-Alpine = ""
-Amazon = ""
-Android = ""
-Arch = "󰣇"
-Artix = "󰣇"
-CentOS = ""
-Debian = "󰣚"
-Redhat = "󱄛"
-RedHatEnterprise = "󱄛"
+Windows = "[](bold fg:os_windows bg:block)"
+Ubuntu = "[󰕈](bold fg:os_other bg:block)"
+SUSE = "[](bold fg:os_other bg:block)"
+Raspbian = "[󰐿](bold fg:os_other bg:block)"
+Mint = "[󰣭](bold fg:os_other bg:block)"
+Macos = "[󰀵](bold fg:os_macos bg:block)"
+Manjaro = "[](bold fg:os_other bg:block)"
+Linux = "[󰌽](bold fg:os_other bg:block)"
+Gentoo = "[󰣨](bold fg:os_other bg:block)"
+Fedora = "[󰣛](bold fg:os_other bg:block)"
+Alpine = "[](bold fg:os_other bg:block)"
+Amazon = "[](bold fg:os_other bg:block)"
+Android = "[](bold fg:os_other bg:block)"
+Arch = "[󰣇](bold fg:os_other bg:block)"
+Artix = "[󰣇](bold fg:os_other bg:block)"
+CentOS = "[](bold fg:os_other bg:block)"
+Debian = "[󰣚](bold fg:os_other bg:block)"
+Redhat = "[󱄛](bold fg:os_other bg:block)"
+RedHatEnterprise = "[󱄛](bold fg:os_other bg:block)"
+AIX = "[](bold fg:os_other bg:block)"
+Alpaquita = "[](bold fg:os_other bg:block)"
+AlmaLinux = "[](bold fg:os_other bg:block)"
+ALTLinux = "[](bold fg:os_other bg:block)"
+AOSC = "[](bold fg:os_other bg:block)"
+Bazzite = "[](bold fg:os_other bg:block)"
+Bluefin = "[](bold fg:os_other bg:block)"
+CachyOS = "[](bold fg:os_other bg:block)"
+DragonFly = "[](bold fg:os_other bg:block)"
+Elementary = "[](bold fg:os_other bg:block)"
+Emscripten = "[](bold fg:os_other bg:block)"
+EndeavourOS = "[](bold fg:os_other bg:block)"
+FreeBSD = "[](bold fg:os_other bg:block)"
+Garuda = "[](bold fg:os_other bg:block)"
+HardenedBSD = "[󰞌](bold fg:os_other bg:block)"
+Hurd = "[](bold fg:os_other bg:block)"
+Illumos = "[](bold fg:os_other bg:block)"
+Ios = "[󰀷](bold fg:os_other bg:block)"
+InstantOS = "[](bold fg:os_other bg:block)"
+Kali = "[](bold fg:os_other bg:block)"
+KDENeon = "[](bold fg:os_other bg:block)"
+Mabox = "[](bold fg:os_other bg:block)"
+Mariner = "[](bold fg:os_other bg:block)"
+MidnightBSD = "[](bold fg:os_other bg:block)"
+NetBSD = "[](bold fg:os_other bg:block)"
+NixOS = "[](bold fg:os_other bg:block)"
+Nobara = "[](bold fg:os_other bg:block)"
+OpenBSD = "[](bold fg:os_other bg:block)"
+OpenCloudOS = "[](bold fg:os_other bg:block)"
+openEuler = "[](bold fg:os_other bg:block)"
+openSUSE = "[](bold fg:os_other bg:block)"
+OracleLinux = "[󰺡](bold fg:os_other bg:block)"
+PikaOS = "[](bold fg:os_other bg:block)"
+Pop = "[](bold fg:os_other bg:block)"
+RockyLinux = "[](bold fg:os_other bg:block)"
+Redox = "[󰀘](bold fg:os_other bg:block)"
+Solus = "[](bold fg:os_other bg:block)"
+Ultramarine = "[](bold fg:os_other bg:block)"
+Unknown = "[](bold fg:os_other bg:block)"
+Uos = "[](bold fg:os_other bg:block)"
+Void = "[](bold fg:os_other bg:block)"
+Zorin = "[](bold fg:os_other bg:block)"
 
 [username]
 show_always = true
-style_user = "bg:lavender fg:crust"
-style_root = "bg:lavender fg:crust"
-format = '[ $user ]($style)'
+style_user = "bold fg:identity bg:block"
+style_root = "bold fg:root bg:root_block"
+format = "[  $user]($style)"
 
 [hostname]
 ssh_only = false
 trim_at = "."
-style = "bg:surface1 fg:text"
-format = '[ 󰒋 $hostname ]($style)'
+style = "fg:host bg:block"
+format = "[@](fg:separator bg:block)[$hostname ]($style)"
 
 [directory]
-style = "bg:surface0 fg:yellow"
-format = "[ $path ]($style)"
+style = "bold fg:path bg:block"
+format = "[](fg:block)[ 󰉋 $path]($style)[$read_only]($read_only_style)[ ](bg:block)[](fg:block)"
 truncation_length = 3
 truncate_to_repo = false
 truncation_symbol = "…/"
+read_only = " 󰌾"
+read_only_style = "fg:damage bg:block"
 
 [directory.substitutions]
-"Documents" = "󰈙 "
-"Downloads" = " "
-"Music" = "󰝚 "
-"Pictures" = " "
-"Developer" = "󰲋 "
+Documents = "󰈙 "
+Downloads = " "
+Music = "󰝚 "
+Pictures = " "
+Developer = "󰲋 "
 
 [git_branch]
-symbol = ""
-style = "fg:yellow bg:surface0"
-format = '[ $symbol $branch ]($style)'
+symbol = ""
+style = "bold fg:branch bg:block"
+format = "[━](frame)[](fg:block)[ 󰊢 $symbol $branch]($style)"
 
 [git_status]
-style = "fg:subtext0 bg:surface0"
-format = '[ ($all_status$ahead_behind) ]($style)'
+style = "fg:git_status bg:block"
+format = "([ 󰓦 $all_status$ahead_behind]($style))[ ](bg:block)[](fg:block)"
 
 [nodejs]
-symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+symbol = "󰎙"
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [c]
-symbol = " "
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [rust]
 symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [golang]
-symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [php]
 symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [java]
-symbol = " "
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [kotlin]
 symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [haskell]
-symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version) ](fg:crust bg:green)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version ]($style)[](fg:block)"
 
 [python]
-symbol = ""
-style = "bg:green"
-format = ' [ $symbol( $version)(\(#$virtualenv\)) ](fg:crust bg:green)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $version( \\($virtualenv\\)) ]($style)[](fg:block)"
 
 [docker_context]
 symbol = ""
-style = "bg:sapphire"
-format = '[[ $symbol( $context) ](fg:crust bg:sapphire)]($style)'
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $context ]($style)[](fg:block)"
 
 [conda]
-symbol = "  "
-style = "fg:crust bg:sapphire"
-format = ' [ $symbol$environment ]($style)'
+symbol = ""
+style = "fg:runtime bg:block"
+format = "[━](frame)[](fg:block)[ $symbol $environment ]($style)[](fg:block)"
 ignore_base = false
 
 [custom.date]
@@ -160,7 +172,7 @@ command = "date +'%a %d %b'"
 when = true
 ignore_timeout = true
 style = "fg:text bg:surface1"
-format = '[ 󰃭 $output ]($style)'
+format = "[ 󰃭 $output ]($style)"
 
 [custom.git_cap]
 command = "printf ''"
@@ -182,26 +194,27 @@ format = "[$output]($style)"
 
 [time]
 disabled = false
-time_format = "%R"
-style = "bg:lavender"
-format = '[  $time ](fg:crust bg:lavender)'
+time_format = "%d-%m 󰥔 %R"
+style = "fg:clock bg:pill"
+format = "[ 󰃭 $time ]($style)"
 
 [line_break]
 disabled = false
 
 [character]
 disabled = false
-success_symbol = '[❯](bold fg:green)'
-error_symbol = '[❯](bold fg:red)'
-vimcmd_symbol = '[❮](bold fg:green)'
-vimcmd_replace_one_symbol = '[❮](bold fg:lavender)'
-vimcmd_replace_symbol = '[❮](bold fg:lavender)'
-vimcmd_visual_symbol = '[❮](bold fg:yellow)'
+success_symbol = "[ HP ▰▰▰▰▰](hp) [❯](bold hp)"
+error_symbol = "[ HP ▰▱▱▱▱](damage) [❯](bold damage)"
+vimcmd_symbol = "[󰂵 MP ▰▰▰▰▰](mp) [❮](bold mp)"
+vimcmd_replace_one_symbol = "[❮](bold fg:lavender)"
+vimcmd_replace_symbol = "[❮](bold fg:lavender)"
+vimcmd_visual_symbol = "[❮](bold fg:yellow)"
+format = "$symbol "
 
 [cmd_duration]
 show_milliseconds = true
-format = " [$duration]($style)"
-style = "fg:overlay1"
+format = "[](fg:block)[ 󰔟 cast $duration ]($style)[](fg:block)[━](frame)"
+style = "fg:duration bg:block"
 disabled = false
 show_notifications = true
 min_time_to_notify = 45000
@@ -332,3 +345,32 @@ overlay1 = "#FCA064"
 surface1 = "#5E60AA"
 surface0 = "#2A2A2A"
 crust = "#2A2A2A"
+
+[palettes.mmocoder]
+identity = "#e6cc80"
+separator = "#7f849c"
+corner = "#7f849c"
+host = "#00ccff"
+path = "#299dff"
+os_windows = "#299dff"
+mp = "#299dff"
+branch = "#cf63ff"
+os_other = "#cf63ff"
+git_status = "#ffb000"
+runtime = "#1eff00"
+duration = "#ff8000"
+os_macos = "#ff8000"
+clock = "#9d9d9d"
+hp = "#1eff00"
+damage = "#ff4058"
+block = "#292d35"
+pill = "#1f2228"
+frame = "#363c47"
+root = "#ffffff"
+root_block = "#d91532"
+
+[status]
+disabled = false
+symbol = "󰓥 "
+style = "bold damage"
+format = "[$symbol-$status ]($style)"
