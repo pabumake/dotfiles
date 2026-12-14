@@ -66,3 +66,6 @@ __pycache__/
 /herdr-app/.config/herdr-app/mods/pabu-*/gpui-kit.d.ts
 /herdr-app/.config/herdr-app/mods/pabu-*/herdr.d.ts
 /herdr-app/.config/herdr-app/mods/pabu-*/jsconfig.json
+
+# Git worktrees for branch work
+/.worktree/

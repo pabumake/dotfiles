@@ -82,6 +82,8 @@ The flag applies to that run only. Later runs without it leave trial apps instal
 When OpenCode or Hermes is installed, the macOS bootstrap also runs the
 [shared skills setup](docs/setup.md#agent-skills). It reuses an existing skills
 checkout or clones `pabumake/skills` to `~/src/skills`.
+It then installs the [Impeccable](https://impeccable.style) design skill once
+and links it for Claude Code (see [Impeccable](docs/setup.md#impeccable-design-skill)).
 
 To inspect the script before running it:
 

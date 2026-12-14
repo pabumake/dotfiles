@@ -295,6 +295,29 @@ rules as dotfiles; `--no-repo-update` applies to both repositories and requires
 an existing skills checkout. External installation failures return a nonzero
 status; local links already created remain applied.
 
+## Impeccable design skill
+
+After the shared skills, bootstrap runs `scripts/setup-impeccable.sh`. It installs
+[Impeccable](https://impeccable.style) once, in `~/.agents/skills/impeccable`,
+which Codex, OpenCode and Hermes read. `~/.claude/skills/impeccable` is a link to
+that copy. The helper can also run on its own:
+
+```bash
+/bin/bash scripts/setup-impeccable.sh --dry-run
+/bin/bash scripts/setup-impeccable.sh --upgrade
+```
+
+The installer generates a copy per tool, but they differ only in fallback paths
+and frontmatter, and the scripts are identical. The Claude Code install still
+runs, for Impeccable's subagents in `~/.claude/agents` and its hooks in
+`~/.claude/settings.json`; the helper then replaces that copy with the link.
+
+The design checks (hooks) run after edits to UI files and when a session stops.
+Claude Code runs them without approval. Codex asks once: run `/hooks` and
+approve them, or pass `--trust-hooks`. Use `--no-hooks` to skip them. Later runs
+leave an existing install alone; `--upgrade`, or bootstrap's `--upgrade`,
+reinstalls the latest release. `--skip-skills` skips this phase too.
+
 ## Homebrew bootstrap
 
 The script checks `PATH`, `/opt/homebrew/bin/brew`, and

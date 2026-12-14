@@ -59,7 +59,7 @@ Options:
   --skills-repo-dir PATH Use an existing skills checkout or clone to this path
   --obsidian-llm-wiki   Initialize the optional agent wiki in an Obsidian vault
   --obsidian-vault PATH Vault for --obsidian-llm-wiki (no default; prompted if omitted)
-  --skip-skills         Skip skill installation and CLI configuration
+  --skip-skills         Skip skill installation (including Impeccable) and CLI configuration
   --deduplicate-hermes-imports Back up identical imported Hermes skills
   --help                Show this help
 
@@ -1120,6 +1120,14 @@ if [ "$SKIP_SKILLS" -eq 0 ]; then
   [ "$DEDUPLICATE_HERMES" -eq 0 ] || skills_args+=(--deduplicate-hermes-imports)
   [ -z "$SKILLS_REPO_DIR" ] || skills_args+=(--repo-dir "$SKILLS_REPO_DIR")
   /bin/bash "$REPO_DIR/scripts/setup-skills.sh" ${skills_args[@]+"${skills_args[@]}"} || die "Skill setup did not complete"
+
+  heading "Impeccable design skill"
+  impeccable_args=()
+  [ "$DRY_RUN" -eq 0 ] || impeccable_args+=(--dry-run)
+  [ "$ASSUME_YES" -eq 0 ] || impeccable_args+=(--yes)
+  [ "$UPGRADE" -eq 0 ] || impeccable_args+=(--upgrade)
+  /bin/bash "$REPO_DIR/scripts/setup-impeccable.sh" ${impeccable_args[@]+"${impeccable_args[@]}"} || \
+    die "Impeccable setup did not complete"
 fi
 
 if [ "$OBSIDIAN_LLM_WIKI" -eq 1 ]; then
