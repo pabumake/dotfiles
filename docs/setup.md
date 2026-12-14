@@ -317,6 +317,7 @@ Claude Code runs them without approval. Codex asks once: run `/hooks` and
 approve them, or pass `--trust-hooks`. Use `--no-hooks` to skip them. Later runs
 leave an existing install alone; `--upgrade`, or bootstrap's `--upgrade`,
 reinstalls the latest release. `--skip-skills` skips this phase too.
+Every run turns off Impeccable's anonymous usage data (`impeccable telemetry off`).
 
 ## Homebrew bootstrap
 

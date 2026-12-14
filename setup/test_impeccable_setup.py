@@ -14,7 +14,9 @@ FAKE_NPX = '''#!/bin/bash
 printf '%s\\n' "$*" >> "$HOME/npx-calls"
 case "$*" in *--providers=codex*) dir="$HOME/.agents/skills/impeccable" ;;
   *--providers=claude*) dir="$HOME/.claude/skills/impeccable" ;; esac
-mkdir -p "$dir"
+mkdir -p "$dir/scripts"
+printf '#!/bin/bash\nprintf "%%s\\n" "$*" >> "$HOME/impeccable-calls"\n' > "$dir/scripts/impeccable"
+chmod +x "$dir/scripts/impeccable"
 printf -- '---\\nname: impeccable\\n---\\n%s\\n' "$*" > "$dir/SKILL.md"
 '''
 
@@ -71,6 +73,12 @@ class ImpeccablePhaseTests(unittest.TestCase):
         codex_call, claude_call = self.calls()
         self.assertNotIn("--no-hooks", codex_call)
         self.assertIn("--providers=claude", claude_call)
+
+    def test_telemetry_is_turned_off(self):
+        self.tool("claude")
+        result = self.run_phase("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "impeccable-calls").read_text(), "telemetry off\n")
 
     def test_codex_hooks_need_codex(self):
         self.tool("claude")

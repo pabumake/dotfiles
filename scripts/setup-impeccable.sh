@@ -159,6 +159,13 @@ if [ -n "$claude_bin" ]; then
   fi
 fi
 
+# Impeccable asks whether to send anonymous usage data; keep it off.
+if [ -x "$SHARED_DIR/scripts/impeccable" ] || [ "$DRY_RUN" -eq 1 ]; then
+  run "$SHARED_DIR/scripts/impeccable" telemetry off
+else
+  die "Impeccable CLI missing; could not turn telemetry off: $SHARED_DIR/scripts/impeccable"
+fi
+
 [ -z "$hermes_bin" ] || note "Hermes reads ~/.agents/skills through skills.external_dirs (set by the skills phase)."
 if [ -n "$codex_bin" ] && [ "$HOOKS" -eq 1 ] && [ "$TRUST_HOOKS" -eq 0 ] && [ "$install_needed" -eq 1 ]; then
   note "Codex: run /hooks once and approve Impeccable's two hooks."
