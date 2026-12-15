@@ -130,7 +130,7 @@ class BootstrapTests(unittest.TestCase):
         result = self.invoke("--yes", "--obsidian-llm-wiki", "--obsidian-vault", str(vault))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         config = json.loads((vault / ".obsidian/app.json").read_text())
-        self.assertEqual(config["newFileFolderPath"], "00-human/00-inbox")
+        self.assertEqual(config["newFileFolderPath"], "01-inbox")
         self.assertIn("fixture-skills-installer", result.stdout)
 
     def test_dry_run_is_read_only_with_conflicts(self):

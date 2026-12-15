@@ -12,7 +12,7 @@ Read [vault-wide ownership rules](../AGENTS.md) when this directory is your star
 
 Create directories only when a task needs them:
 
-| Path within `01-robots` | Purpose |
+| Path within `10-machine` | Purpose |
 | --- | --- |
 | `inbox/` | Material selected for agent processing |
 | `sources/` | Captured external evidence and records pointing to originals |

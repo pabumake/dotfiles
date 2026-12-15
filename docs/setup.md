@@ -545,11 +545,13 @@ phases:
 /bin/bash scripts/setup-obsidian-llm-wiki.sh --vault /path/to/vault --yes
 ```
 
-The helper creates human capture and agent inbox, sources, wiki, and work
-folders. It copies tracked templates for root and agent instructions, Obsidian
-tooling, and the initial improvement log. It changes only the new-note location
-settings in `.obsidian/app.json`, retaining all other values and backing up the
-original when changed. It does not import documents, run models, change sync settings,
+The helper creates the human capture folder `01-inbox` and the agent inbox,
+sources, wiki, and work folders under `10-machine`. It creates `.obsidian` only
+when it is missing. It copies tracked templates for root and agent instructions,
+Obsidian tooling, and the initial improvement log. When `.obsidian/app.json` has
+no new-note folder, the helper sets the new-note location to `01-inbox`, keeps all
+other values and backs up the original. An existing new-note folder, such as one a
+baseline vault already sets, leaves `app.json` unchanged. It does not import documents, run models, change sync settings,
 install another sync service, or publish anything.
 
 Templates are in `setup/obsidian-llm-wiki`. Existing instruction files that differ
@@ -557,7 +559,7 @@ are preserved with a printed comparison. Matching files are adopted. Files last
 written by setup can be updated on later runs only while their content still
 matches the recorded applied hash. Local refinements stay intact. The helper
 records the current template version, applied hashes, and pending comparisons in
-`01-robots/.setup-state.json`. Existing `IMPROVEMENTS.md` is always retained,
+`10-machine/.setup-state.json`. Entries for retired template paths drop out. Existing `IMPROVEMENTS.md` is always retained,
 including an empty or locally edited log. Merge desired template changes into
 existing instructions deliberately; a later run recognizes exact template matches.
 

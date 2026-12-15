@@ -31,7 +31,7 @@ The [official CLI documentation](https://help.obsidian.md/cli) requires a recent
 For example, after confirming the vault identifier, the read command has this shape:
 
 ```text
-obsidian vault=<confirmed-name-or-id> read path=01-robots/IMPROVEMENTS.md
+obsidian vault=<confirmed-name-or-id> read path=10-machine/IMPROVEMENTS.md
 ```
 
 Use `search` or `search:context` scoped to the relevant folder. Link diagnostics include `backlinks`, `links`, `unresolved`, `orphans`, and `deadends`; some return vault-wide results, so assess only relevant paths. See [the command reference](https://help.obsidian.md/cli).

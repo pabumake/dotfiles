@@ -32,15 +32,15 @@ class WikiSetupTests(unittest.TestCase):
     def test_missing_vault_preview_is_read_only(self):
         result = self.invoke("--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Create directory: 00-human/00-inbox", result.stdout)
+        self.assertIn("Create directory: 01-inbox", result.stdout)
         self.assertFalse(self.vault.exists())
 
     def test_fresh_setup_and_repeat_preserve_learned_history(self):
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stderr)
         config = json.loads((self.vault / ".obsidian/app.json").read_text())
-        self.assertEqual(config["newFileFolderPath"], "00-human/00-inbox")
-        log = self.vault / "01-robots/IMPROVEMENTS.md"
+        self.assertEqual(config["newFileFolderPath"], "01-inbox")
+        log = self.vault / "10-machine/IMPROVEMENTS.md"
         log.write_text(log.read_text() + "\n## A learned lesson\nKeep this.\n")
         before = self.snapshot()
         result = self.invoke("--yes")
@@ -50,7 +50,7 @@ class WikiSetupTests(unittest.TestCase):
     def test_existing_instructions_and_human_notes_are_preserved(self):
         self.vault.mkdir()
         (self.vault / "AGENTS.md").write_text("My local instructions\n")
-        human = self.vault / "00-human"
+        human = self.vault / "02-knowledge"
         human.mkdir()
         (human / "note.md").write_text("Human original\n")
         result = self.invoke("--yes")
@@ -58,21 +58,56 @@ class WikiSetupTests(unittest.TestCase):
         self.assertIn("Preserve local instructions", result.stdout)
         self.assertEqual((self.vault / "AGENTS.md").read_text(), "My local instructions\n")
         self.assertEqual((human / "note.md").read_text(), "Human original\n")
-        state = json.loads((self.vault / "01-robots/.setup-state.json").read_text())
+        state = json.loads((self.vault / "10-machine/.setup-state.json").read_text())
         self.assertIn("AGENTS.md", state["pending_review"])
         self.assertNotIn("AGENTS.md", state["applied"])
 
     def test_configuration_keeps_unrelated_values_and_backup(self):
         folder = self.vault / ".obsidian"
         folder.mkdir(parents=True)
-        original = b'{"newFileFolderPath":"old","unrelated":{"keep":true}}\n'
+        original = b'{"unrelated":{"keep":true}}\n'
         (folder / "app.json").write_bytes(original)
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stderr)
         config = json.loads((folder / "app.json").read_text())
         self.assertEqual(config["unrelated"], {"keep": True})
-        backups = list((self.vault / "01-robots/.setup-backups").glob("*.json"))
+        self.assertEqual(config["newFileFolderPath"], "01-inbox")
+        backups = list((self.vault / "10-machine/.setup-backups").glob("*.json"))
         self.assertEqual([p.read_bytes() for p in backups], [original])
+
+    def test_existing_new_note_folder_leaves_configuration_unchanged(self):
+        folder = self.vault / ".obsidian"
+        folder.mkdir(parents=True)
+        config = folder / "app.json"
+        # Shape of a baseline vault that already files new notes into its inbox.
+        original = (b'{\n  "promptDelete": false,\n  "attachmentFolderPath": "_system/attachments",\n'
+                    b'  "newFileLocation": "folder",\n  "newFileFolderPath": "01-inbox",\n'
+                    b'  "propertiesInDocument": "visible"\n}')
+        config.write_bytes(original)
+        before = config.stat().st_mtime_ns
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("app.json", result.stdout)
+        self.assertEqual(config.read_bytes(), original)
+        self.assertEqual(config.stat().st_mtime_ns, before)
+        self.assertFalse((self.vault / "10-machine/.setup-backups").exists())
+
+    def test_other_new_note_folder_is_kept(self):
+        folder = self.vault / ".obsidian"
+        folder.mkdir(parents=True)
+        original = b'{"newFileLocation":"folder","newFileFolderPath":"Inbox"}\n'
+        (folder / "app.json").write_bytes(original)
+        self.assertEqual(self.invoke("--yes").returncode, 0)
+        self.assertEqual((folder / "app.json").read_bytes(), original)
+
+    def test_state_drops_entries_for_retired_template_paths(self):
+        state_path = self.vault / "10-machine/.setup-state.json"
+        state_path.parent.mkdir(parents=True)
+        state_path.write_text(json.dumps({"format": 1, "applied": {"old-area/AGENTS.md": "0" * 64}}))
+        self.assertEqual(self.invoke("--yes").returncode, 0)
+        state = json.loads(state_path.read_text())
+        self.assertNotIn("old-area/AGENTS.md", state["applied"])
+        self.assertIn("10-machine/AGENTS.md", state["applied"])
 
     def test_malformed_configuration_changes_nothing(self):
         folder = self.vault / ".obsidian"
@@ -87,7 +122,7 @@ class WikiSetupTests(unittest.TestCase):
         self.vault.mkdir()
         outside = self.root / "outside"
         outside.mkdir()
-        (self.vault / "01-robots").symlink_to(outside, target_is_directory=True)
+        (self.vault / "10-machine").symlink_to(outside, target_is_directory=True)
         before = self.snapshot()
         result = self.invoke("--yes")
         self.assertNotEqual(result.returncode, 0)
@@ -130,15 +165,15 @@ class WikiSetupTests(unittest.TestCase):
             return subprocess.run(["python3", "-B", str(script), "--vault", str(self.vault), "--yes"],
                                   capture_output=True, text=True)
         self.assertEqual(apply().returncode, 0)
-        target = self.vault / "01-robots/AGENTS.md"
+        target = self.vault / "10-machine/AGENTS.md"
         target.write_text(target.read_text() + "Local refinement.\n")
-        for name in ("AGENTS.md", "01-robots/AGENTS.md", "01-robots/IMPROVEMENTS.md"):
+        for name in ("AGENTS.md", "10-machine/AGENTS.md", "10-machine/IMPROVEMENTS.md"):
             template = fixture / "obsidian-llm-wiki" / name
             template.write_text(template.read_text() + "New template guidance.\n")
         self.assertEqual(apply().returncode, 0)
         self.assertIn("New template guidance.", (self.vault / "AGENTS.md").read_text())
         self.assertNotIn("New template guidance.", target.read_text())
-        self.assertNotIn("New template guidance.", (self.vault / "01-robots/IMPROVEMENTS.md").read_text())
+        self.assertNotIn("New template guidance.", (self.vault / "10-machine/IMPROVEMENTS.md").read_text())
 
     def test_missing_vault_is_never_guessed(self):
         result = subprocess.run(["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"), "--dry-run"],

@@ -11,10 +11,12 @@ import sys
 import tempfile
 
 TEMPLATES = Path(__file__).resolve().parent / "obsidian-llm-wiki"
-STATE = "01-robots/.setup-state.json"
-LEARNING_LOG = "01-robots/IMPROVEMENTS.md"
-DIRECTORIES = (".obsidian", "00-human/00-inbox", "01-robots/inbox", "01-robots/sources",
-               "01-robots/wiki", "01-robots/work")
+AGENT_AREA = "10-machine"
+HUMAN_INBOX = "01-inbox"
+STATE = f"{AGENT_AREA}/.setup-state.json"
+LEARNING_LOG = f"{AGENT_AREA}/IMPROVEMENTS.md"
+DIRECTORIES = (".obsidian", HUMAN_INBOX, f"{AGENT_AREA}/inbox", f"{AGENT_AREA}/sources",
+               f"{AGENT_AREA}/wiki", f"{AGENT_AREA}/work")
 
 
 def digest(content):
@@ -65,11 +67,12 @@ def plan(vault):
     state = json.loads(state_raw) if state_raw is not None else {}
     if not isinstance(state, dict) or not isinstance(state.get("applied", {}), dict):
         raise ValueError(f"Invalid setup state: {state_path}")
-    required = {"AGENTS.md", "01-robots/AGENTS.md", "01-robots/OBSIDIAN.md", LEARNING_LOG}
+    required = {"AGENTS.md", f"{AGENT_AREA}/AGENTS.md", f"{AGENT_AREA}/OBSIDIAN.md", LEARNING_LOG}
     if {p.relative_to(TEMPLATES).as_posix() for p in TEMPLATES.rglob("*.md")} != required:
         raise ValueError(f"Missing or unexpected wiki templates under {TEMPLATES}")
     previous = state.get("applied", {})
-    applied = dict(previous)
+    # Record only current templates, so entries for retired template paths drop out.
+    applied = {relative: value for relative, value in previous.items() if relative in required}
     updates, differences, preserved = [], [], []
     template_hashes = {}
     for source in sorted(TEMPLATES.rglob("*.md")):
@@ -93,12 +96,14 @@ def plan(vault):
     config = json.loads(config_raw) if config_raw is not None else {}
     if not isinstance(config, dict):
         raise ValueError(f"Expected a JSON object in {config_path}")
-    desired_config = {**config, "newFileLocation": "folder", "newFileFolderPath": "00-human/00-inbox"}
+    # An existing new-note folder is the vault's own choice, such as a baseline that already sets it.
+    desired_config = config if config.get("newFileFolderPath") else \
+        {**config, "newFileLocation": "folder", "newFileFolderPath": HUMAN_INBOX}
     if config != desired_config:
         desired = (json.dumps(desired_config, indent=2, ensure_ascii=False) + "\n").encode()
         updates.append((config_path, config_raw, desired))
         if config_raw is not None:
-            backup = check_path(vault, f"01-robots/.setup-backups/app-{digest(config_raw)}.json")
+            backup = check_path(vault, f"{AGENT_AREA}/.setup-backups/app-{digest(config_raw)}.json")
             existing = read_regular(backup)
             if existing is not None and existing != config_raw:
                 raise ValueError(f"Backup does not match original config: {backup}")
@@ -170,7 +175,7 @@ def main(argv=None):
             raise ValueError(f"Readback failed: {path}")
     print("Wiki setup complete. Existing human notes and learning history were preserved.")
     if differences:
-        print("Local instruction differences remain listed in 01-robots/.setup-state.json for review.")
+        print(f"Local instruction differences remain listed in {STATE} for review.")
     return 0
 
 
