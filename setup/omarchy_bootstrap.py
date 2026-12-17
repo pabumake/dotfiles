@@ -18,6 +18,9 @@ DEPENDENCIES = (
     "fd", "fzf", "lazygit", "ffmpeg", "7zip", "jq", "poppler",
     "zoxide", "resvg", "imagemagick", "tree-sitter-cli",
     "ttf-jetbrains-mono-nerd", "ttf-hack-nerd",
+    # Herdr has no `-e <command>` mode, so Omarchy menus and TUI launchers need
+    # a real emulator for xdg-terminal-exec. Ghostty is Omarchy's default one.
+    "ghostty",
 )
 SOURCE_LINE = '[[ -r "$HOME/.config/pabu-dotfiles/bash.sh" ]] && source "$HOME/.config/pabu-dotfiles/bash.sh"'
 AUR_PACKAGES = ("keeper-password-manager", "zen-browser-bin", "handy-bin")
@@ -26,7 +29,7 @@ GAMING_AUR_PACKAGES = ("input-remapper-git", "wowup-cf-bin")
 # Opt-in packages under evaluation. Orion is currently a macOS-only trial here.
 TRIAL_DEPENDENCIES = ()
 TRIAL_AUR_PACKAGES = ()
-RETIRED_PACKAGES = ("cliamp", "herdr", "ghostty")
+RETIRED_PACKAGES = ("cliamp", "herdr")
 HERDR_APP_INSTALL_URL = "https://releases.herdr.dev/app/install.sh"
 MIME_DEFAULTS = {
     "text/html": "zen.desktop",

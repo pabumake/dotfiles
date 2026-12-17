@@ -45,7 +45,7 @@ class BootstrapTests(unittest.TestCase):
                      'x-scheme-handler/steam*) echo steam.desktop ;;\n'
                      '*) echo zen.desktop ;;\nesac')
         # Package managers are stubbed; all file linking uses the real GNU Stow.
-        self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr && "$2" != ghostty ]]')
+        self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr ]]')
         self.command("sudo", "echo unexpected-sudo >&2; exit 99")
         self.command("systemctl", "exit 0")
         self.command("codex", 'if [[ "$1 $2" == "features list" ]]; then '
@@ -248,7 +248,7 @@ class BootstrapTests(unittest.TestCase):
         Path(self.env["TEST_STATE"]).mkdir()
         self.command("yay", "exit 99")
         self.command("pacman", 'case "$2" in\n'
-                     'cliamp|herdr|ghostty) exit 1 ;;\n'
+                     'cliamp|herdr) exit 1 ;;\n'
                      'keeper-password-manager|zen-browser-bin|input-remapper-git|wowup-cf-bin|steam) [[ -f "$TEST_STATE/$2" ]] ;;\n'
                      '*) exit 0 ;;\nesac')
         self.command("omarchy", 'echo "$*" >> "$TEST_STATE/commands"\n'
@@ -319,7 +319,7 @@ class BootstrapTests(unittest.TestCase):
         state.touch()
         log = self.base / "removal-log"
         self.env.update(TEST_CLIAMP=str(state), TEST_REMOVALS=str(log))
-        self.command("pacman", 'case "$2" in herdr|ghostty) exit 1 ;; cliamp) [[ -f "$TEST_CLIAMP" ]] ;; *) exit 0 ;; esac')
+        self.command("pacman", 'case "$2" in herdr) exit 1 ;; cliamp) [[ -f "$TEST_CLIAMP" ]] ;; *) exit 0 ;; esac')
         self.command("sudo", '[[ "$*" == "pacman -R --noconfirm cliamp" ]] || exit 99\n'
                      'echo "$*" >> "$TEST_REMOVALS"\nrm "$TEST_CLIAMP"')
         before = self.snapshot()
@@ -342,7 +342,7 @@ class BootstrapTests(unittest.TestCase):
         installer.write_text("echo installer-ran\n")
         log = self.base / "removal-log"
         self.env.update(TEST_REMOVALS=str(log))
-        # herdr and ghostty are installed (retired); cliamp is not.
+        # herdr (retired) and ghostty (kept) are installed; cliamp is not.
         self.command("pacman", 'case "$2" in herdr|ghostty) exit 0 ;; cliamp) exit 1 ;; *) exit 0 ;; esac')
         self.command("sudo", 'echo "$*" >> "$TEST_REMOVALS"')
         # Remove the pre-seeded launcher entry so the app looks absent, and make
@@ -355,15 +355,37 @@ class BootstrapTests(unittest.TestCase):
         result = self.invoke("--dry-run")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Would run: curl -fsSL https://releases.herdr.dev/app/install.sh | sh", result.stdout)
-        self.assertIn("sudo pacman -R --noconfirm herdr ghostty", result.stdout)
+        self.assertIn("sudo pacman -R --noconfirm herdr", result.stdout)
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.home / ".local/share/applications/herdr.desktop").exists())
-        self.assertEqual(log.read_text(), "pacman -R --noconfirm herdr ghostty\n")
+        self.assertEqual(log.read_text(), "pacman -R --noconfirm herdr\n")
         # A second run sees the launcher entry and skips the installer.
         result = self.invoke("--yes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("already installed (self-updating)", result.stdout)
+
+    def test_missing_ghostty_is_installed_and_never_removed(self):
+        state = self.base / "ghostty-installed"
+        log = self.base / "package-log"
+        self.env.update(TEST_GHOSTTY=str(state), TEST_LOG=str(log))
+        self.command("pacman", 'case "$2" in cliamp|herdr) exit 1 ;; ghostty) [[ -f "$TEST_GHOSTTY" ]] ;; *) exit 0 ;; esac')
+        self.command("omarchy", '[[ "$*" == "pkg add ghostty" ]] || exit 99\n'
+                     'echo "$*" >> "$TEST_LOG"\ntouch "$TEST_GHOSTTY"')
+        before = self.snapshot()
+        result = self.invoke("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Missing system packages: ghostty", result.stdout)
+        self.assertIn("Would run: omarchy pkg add ghostty", result.stdout)
+        self.assertIn("Retired packages to remove: none", result.stdout)
+        self.assertEqual(before, self.snapshot())
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(state.exists())
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(log.read_text(), "pkg add ghostty\n")
+        self.assertNotIn("unexpected-sudo", result.stderr)
 
     def test_conflicts_prevent_retired_package_removal(self):
         (self.home / ".config/starship.toml").write_text("keep me")

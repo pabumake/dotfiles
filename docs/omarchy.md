@@ -49,8 +49,8 @@ rejected rather than redirected unexpectedly.
 
 Missing terminal dependencies are installed using `omarchy pkg add`: Git, Stow,
 Starship, eza, Yazi, Neovim, ripgrep, fd, fzf, lazygit, FFmpeg, 7zip,
-jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, and JetBrains
-Mono Nerd Font. Node.js and npm are added only if `node` is absent from PATH,
+jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, JetBrains
+Mono Nerd Font, and Ghostty. Node.js and npm are added only if `node` is absent from PATH,
 preserving an available mise runtime.
 Packages already installed are not explicitly upgraded. If package mirrors
 are stale, complete the normal Omarchy system update before retrying.
@@ -61,15 +61,16 @@ to your app launcher and sets up herdr-core if it is absent. The app then
 self-updates. Bootstrap runs the installer only when no Herdr launcher entry is
 found; `--dry-run` reports the plan without running it.
 
-Cliamp, the Herdr TUI, and Ghostty are retired. If installed, bootstrap removes
-them with `sudo pacman -R --noconfirm ...` after setup approval, retaining
+Cliamp and the Herdr TUI are retired. If installed, bootstrap removes them
+with `sudo pacman -R --noconfirm ...` after setup approval, retaining
 dependencies and user data. `--dry-run` reports the removal without running it;
 later runs skip removal once the packages are absent. Their Stow folders live
-under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI;
-retiring Ghostty leaves the terminal default to Omarchy's own choice — this
-bootstrap no longer manages the terminal. The desktop overlay binds
-`SUPER + RETURN` to `herdr-app`. Herdr has no `-e <command>` mode, so keep one
-terminal emulator installed for `xdg-terminal-exec` (Omarchy menus and TUIs).
+under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI.
+The desktop overlay binds `SUPER + RETURN` to `herdr-app`. Herdr has no
+`-e <command>` mode, so Omarchy menus and TUI launchers still need a terminal
+emulator for `xdg-terminal-exec`. Bootstrap installs Ghostty, Omarchy's default
+terminal, for that role. It uses Omarchy's Ghostty config; the old `ghostty`
+Stow package stays retired under `sunset/`.
 
 `--include-trials` opts into the `TRIAL_DEPENDENCIES` and `TRIAL_AUR_PACKAGES`
 lists in `setup/omarchy_bootstrap.py` for that run. Both lists are currently
@@ -187,8 +188,8 @@ does not configure browser autofill.
 Existing MIME preference files are backed up before changes. Defaults are
 checked after setting them and skipped on later runs when already correct.
 Symlinked preference files that need edits are rejected before installation.
-This bootstrap does not manage the default terminal; retiring Ghostty leaves the
-terminal choice to Omarchy.
+This bootstrap installs Ghostty but does not edit `~/.config/xdg-terminals.list`;
+Omarchy's default list already selects Ghostty.
 
 Hyprland uses the desktop overlay described below. The shell configuration stays
 local; only the dock entry is managed. macOS-only packages are excluded. The

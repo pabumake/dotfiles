@@ -27,7 +27,9 @@ Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
 under `sunset/`, and no longer installed by either bootstrap; the cleanup phase
 delegates removal of the packages and stale symlinks to `scripts/sunset.sh`. The
 Herdr desktop app is installed through the official Homebrew `herdr-app` cask
-on Apple Silicon Macs and its official installer on Omarchy.
+on Apple Silicon Macs and its official installer on Omarchy. The Omarchy
+bootstrap still installs the Ghostty application, with Omarchy's own config, so
+menus and TUI launchers have a terminal for `xdg-terminal-exec`.
 See `archived/README.md` for the full list.
 
 On macOS, bootstrap offers [Hidden Bar](https://github.com/dwarvesf/hidden),
