@@ -17,7 +17,7 @@ Run these commands from an existing repository checkout:
 | macOS 15.6+ | `./setup/bootstrap.sh --dry-run` | `./setup/bootstrap.sh` | `--include-trials` installs Orion; `--upgrade` upgrades declared packages |
 | Existing Omarchy desktop | `./setup/bootstrap-omarchy.sh --dry-run` | `./setup/bootstrap-omarchy.sh` | `--gaming` installs Steam, Input Remapper, and WowUp-CF |
 
-macOS uses `Brewfile` for standard packages and `Brewfile.trials` for opt-in
+macOS uses `macos/Brewfile` for standard packages and `macos/Brewfile.trials` for opt-in
 trials. Omarchy has its own package lists and preserves its Ghostty settings.
 Both bootstraps remove an installed Cliamp. Trial and gaming flags apply to the
 current run; omitting them later leaves those applications installed.
@@ -39,7 +39,7 @@ current run; omitting them later leaves those applications installed.
 | Three-finger horizontal workspace swipes | SwipeAeroSpace |
 | Focused-window outline | JankyBorders, supervised by a Homebrew login service |
 | Native menu-bar icon visibility | Selected Hidden Bar or Thaw provider |
-| Omarchy desktop bindings, monitors, and keyboard layout | Hyprland overlays under `omarchy-desktop` |
+| Omarchy desktop bindings, monitors, and keyboard layout | Hyprland overlays under `linux/omarchy/omarchy-desktop` |
 | Omarchy dictation | Selected backend; Handy is chosen only when no backend is configured |
 | Terminal workspaces, tabs, panes, navigation, zoom, and resize | Herdr |
 | macOS clipboard, search, font size, terminal windows, and fullscreen | Managed Ghostty config; Omarchy keeps its own settings |

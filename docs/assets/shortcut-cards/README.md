@@ -11,7 +11,7 @@ node scripts/render-shortcut-cards.mjs
 ```
 
 The renderer requires `resvg` and `imagemagick-full`, both included in the
-default `Brewfile`. It also regenerates `dotfiles-shortcuts-overview.png` as a
+default `macos/Brewfile`. It also regenerates `dotfiles-shortcuts-overview.png` as a
 2×2 map while retaining every individual card for its documentation section.
 
 Card accents use the managed Catppuccin Mocha palette:

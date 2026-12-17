@@ -40,9 +40,11 @@ The Claude Code and Codex status lines match macOS: bootstrap installs Hack Nerd
 Font, then applies `scripts/claude-settings.sh` and, when Codex is installed,
 `scripts/codex-settings.sh`. Both keep the other settings in those files.
 
-Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `omarchy-bash`,
-`omarchy-desktop`, `omarchy-handy`, `herdr-app`, `claude`, and `codex` below your home directory, with directory
-folding disabled. Configuration lives under `~/.config`; the Handy adapters
+Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `herdr-app`, `claude`,
+and `codex` from `shared/`, and `omarchy-bash`, `omarchy-desktop`,
+`omarchy-hold-to-quit`, and `omarchy-handy` from `linux/omarchy/`, below your
+home directory, with directory folding disabled. Stow takes one `--dir` per
+run, so each folder is stowed separately. Configuration lives under `~/.config`; the Handy adapters
 also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are
 rejected rather than redirected unexpectedly.
@@ -74,7 +76,7 @@ Stow package stays retired under `sunset/`.
 
 `--include-trials` opts into the `TRIAL_DEPENDENCIES` and `TRIAL_AUR_PACKAGES`
 lists in `setup/omarchy_bootstrap.py` for that run. Both lists are currently
-empty. Orion is configured only in the separate macOS `Brewfile.trials`.
+empty. Orion is configured only in the separate `macos/Brewfile.trials`.
 Without the flag, trial packages are left installed and are not upgraded.
 
 `gh-manager` is configuration-only; its binary is not installed. Neovim installs
@@ -170,7 +172,7 @@ sudo systemctl stop input-remapper.service
 The `omarchy-razer-control` plugin is not installed: it has no Orbweaver-specific
 support and does not provide key remapping.
 
-The optional [Orbweaver MMO preset](https://github.com/pabumake/dotfiles/blob/main/input-remapper/README.md) uses thumb-pad
+The optional [Orbweaver MMO preset](https://github.com/pabumake/dotfiles/blob/main/linux/omarchy/input-remapper/README.md) uses thumb-pad
 movement and Shift/Ctrl layers on the main grid. Install and apply it with
 `python3 setup/orbweaver-mmo.py --apply` from the repository root. It leaves
 autoload preferences alone; game action bindings must be configured in-game.
@@ -197,7 +199,7 @@ macOS bootstrap and its Stow selection are unchanged.
 
 ## Desktop overlay
 
-Edit `omarchy-desktop/.config/pabu-dotfiles/omarchy/` in this checkout:
+Edit `linux/omarchy/omarchy-desktop/.config/pabu-dotfiles/omarchy/` in this checkout:
 
 | File | Purpose |
 | --- | --- |
@@ -227,8 +229,8 @@ The hold time is `hold_to_quit_ms` in the tracked `bindings.lua`. It defaults
 to 800 ms, Vorssaint's default, and the plugin limits it to 250-2000 ms, the
 same range as Vorssaint. Change the number, then run `hyprctl reload`.
 
-The card is the `pabu.hold-to-quit` shell plugin in
-`omarchy-desktop/.config/omarchy/plugins/`. Stow links it into
+The card is the `pabu.hold-to-quit` shell plugin, the Stow package
+`linux/omarchy/omarchy-hold-to-quit/`. Stow links it into
 `~/.config/omarchy/plugins/`, and desktop setup enables it with
 `omarchy plugin enable`, because Omarchy leaves a new third-party plugin off.
 Hyprland passes it the focused window's address at the press, from
@@ -255,7 +257,7 @@ hyprctl configerrors
 # Save changes made through the dock UI back into dotfiles.
 python3 setup/omarchy-desktop.py capture-dock --dry-run
 python3 setup/omarchy-desktop.py capture-dock
-git diff -- omarchy-desktop
+git diff -- linux/omarchy/omarchy-desktop
 ```
 
 Apply requires a running Hyprland and Omarchy shell session and checks both before
@@ -341,7 +343,7 @@ Capture also backs up repository files before replacing their contents.
 
 Omarchy's `.bashrc` loads its environment even for noninteractive shells, then
 loads aliases, functions, completions, mise, zoxide, and Starship for interactive
-shells. The old `bash/.bashrc` in this repository is a SUSE configuration and is
+shells. The old `archived/bash/.bashrc` in this repository is a SUSE configuration and is
 not installed on Omarchy.
 
 The bootstrap keeps your current `.bashrc` and appends this line once, after
@@ -360,6 +362,31 @@ If `.bashrc` is absent, the bootstrap starts with the installed Omarchy template
 If it is a symlink or does not reference Omarchy's Bash defaults, setup stops
 before installation. Review its owner, add the source line after the defaults
 yourself, and use `--skip-bash` for that arrangement.
+
+## Layout migrations
+
+When the repository moves a stowed path, existing links still point at the old
+one. After you approve the setup and before Stow runs, bootstrap applies each
+migration in `setup/migrations/omarchy/` above the version this machine has
+recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
+version 0). The dry run prints every planned relink and does not list those
+links as conflicts. Migration 0001 relinks the packages that moved into
+`shared/` and `linux/omarchy/`, including the hold-to-quit plugin's new package.
+
+A migration replaces only links that point into this repository's old package
+paths and backs each one up under
+`~/.local/state/pabu-dotfiles/backups/layout-NNNN-*/`. It leaves regular files
+and other links alone and reports them. If something does not match, it stops
+before any change and says what to fix. To run or preview it on its own:
+
+```bash
+python3 setup/layout_migrations.py --dry-run
+python3 setup/layout_migrations.py
+```
+
+Desktop apply refuses to run while a migration is pending. A checkout older
+than the recorded version is an error: update the checkout instead of
+downgrading.
 
 ## Backups and recovery
 
@@ -382,8 +409,10 @@ another installed dictation backend through **Setup → Defaults → Dictation**
 To undo links from this bootstrap:
 
 ```bash
-stow --delete --dir="$HOME/src/dotfiles" --target="$HOME" \
-  nvim starship yazi gh-manager omarchy-bash omarchy-desktop omarchy-handy herdr-app
+stow --delete --dir="$HOME/src/dotfiles/shared" --target="$HOME" \
+  nvim starship yazi gh-manager herdr-app claude codex
+stow --delete --dir="$HOME/src/dotfiles/linux/omarchy" --target="$HOME" \
+  omarchy-bash omarchy-desktop omarchy-hold-to-quit omarchy-handy
 ```
 
 Then restore the desired files and desktop preferences from the printed backup directory. Restore

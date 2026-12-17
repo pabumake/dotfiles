@@ -2,26 +2,46 @@
 
 Personal macOS and Omarchy configuration managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
+## Layout
+
+Configuration is grouped by platform. Each folder below holds Stow packages,
+which link into `$HOME`:
+
+| Folder | Contents |
+| --- | --- |
+| `shared/` | Cross-platform Stow packages |
+| `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
+| `linux/omarchy/` | Omarchy Stow packages and the Input Remapper preset |
+| `setup/`, `scripts/` | Bootstraps, layout migrations, and helpers |
+| `docs/`, `archived/`, `sunset/`, `wallpapers/` | Guides, retired and legacy files, wallpapers |
+
+Another Linux distribution gets its own `linux/<distribution>/` folder beside
+`omarchy/`, and Windows a top-level `windows/` folder. When a change moves,
+renames, or removes a stowed path, a versioned layout migration relinks
+existing machines; see [Setup](docs/setup.md#layout-migrations) and
+[Omarchy](docs/omarchy.md#layout-migrations).
+
 ## Packages
 
 | Stow package | Platform | Purpose |
 | --- | --- | --- |
-| `aerospace` | macOS | Omachy-inspired tiling and workspace management |
-| `borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
-| `herdr-app` | macOS, Omarchy | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
-| `zsh` | macOS | Shell configuration and aliases |
-| `nvim` | Both | Neovim configuration |
-| `starship` | Both | Shell prompt |
-| `yazi` | Both | Terminal file management with rich previews |
-| `gh-manager` | Both | GitHub Manager configuration; binary installed separately |
-| `claude` | macOS, Omarchy | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/claude-settings.sh` |
-| `codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/codex-settings.sh` |
-| `omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
-| `omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, shell plugins, and the hold-to-quit plugin |
-| `omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
+| `macos/aerospace` | macOS | Omachy-inspired tiling and workspace management |
+| `macos/borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
+| `shared/herdr-app` | macOS, Omarchy | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
+| `macos/zsh` | macOS | Shell configuration and aliases |
+| `shared/nvim` | Both | Neovim configuration |
+| `shared/starship` | Both | Shell prompt |
+| `shared/yazi` | Both | Terminal file management with rich previews |
+| `shared/gh-manager` | Both | GitHub Manager configuration; binary installed separately |
+| `shared/claude` | macOS, Omarchy | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/claude-settings.sh` |
+| `shared/codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/codex-settings.sh` |
+| `linux/omarchy/omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
+| `linux/omarchy/omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugin list |
+| `linux/omarchy/omarchy-hold-to-quit` | Omarchy | The `pabu.hold-to-quit` shell plugin behind Super+Q |
+| `linux/omarchy/omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
 
-The bootstraps select the packages for their platform. The legacy `bash/.bashrc`
-is not installed by either bootstrap. Menu-bar preferences and the optional
+The bootstraps select the packages for their platform. The legacy
+`archived/bash/.bashrc` is not installed by either bootstrap. Menu-bar preferences and the optional
 Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
 `ghostty`, and `herdr` (TUI) stow packages are retired on all platforms, moved
 under `sunset/`, and no longer installed by either bootstrap; the cleanup phase
@@ -78,7 +98,7 @@ macOS apps, including Kagi's Orion browser, run from the checkout:
 ./setup/bootstrap.sh --include-trials
 ```
 
-Trials live in `Brewfile.trials`, separate from the standard `Brewfile`.
+Trials live in `macos/Brewfile.trials`, separate from the standard `macos/Brewfile`.
 The flag applies to that run only. Later runs without it leave trial apps installed.
 
 When OpenCode or Hermes is installed, the macOS bootstrap also runs the
@@ -109,7 +129,7 @@ For an existing Omarchy installation, run from this checkout:
 
 The default setup installs Keeper, Zen, Ghostty, and Handy, and manages the
 dock, keybindings, monitors, and US International keyboard layout. Gaming is
-opt-in on each run. The [Orbweaver MMO preset](input-remapper/README.md) is
+opt-in on each run. The [Orbweaver MMO preset](linux/omarchy/input-remapper/README.md) is
 copied and applied separately; bootstrap preserves local presets.
 
 The [Omarchy bootstrap guide](docs/omarchy.md) covers shared terminal configs,

@@ -48,8 +48,8 @@ reinstalls and restores the previous provider.
 
 ## Tracked first-run preferences
 
-The tracked [`hiddenbar/preferences.plist`](https://github.com/pabumake/dotfiles/blob/main/hiddenbar/preferences.plist)
-and [`thaw/preferences.plist`](https://github.com/pabumake/dotfiles/blob/main/thaw/preferences.plist)
+The tracked [`macos/hiddenbar/preferences.plist`](https://github.com/pabumake/dotfiles/blob/main/macos/hiddenbar/preferences.plist)
+and [`macos/thaw/preferences.plist`](https://github.com/pabumake/dotfiles/blob/main/macos/thaw/preferences.plist)
 are imported only when their corresponding preference domain is absent. Later
 bootstrap runs preserve changes made in either application.
 
@@ -106,14 +106,12 @@ Homebrew removal deliberately omits `--zap`, so application preferences also
 remain available for a later switch back. Selecting None uses the same backup
 workflow before uninstalling all providers.
 
-The checkpoint tag `menubar-pre-hiddenbar-20260810` predates menu-bar management.
-For a complete repository rollback:
+The checkpoint tag `menubar-pre-hiddenbar-20260810` predates menu-bar management
+and the platform layout, so its packages sit at the repository root. For a
+complete repository rollback, check out that tag instead of restoring single
+files into the current layout:
 
 ```bash
 cd ~/src/dotfiles
-git restore --source=menubar-pre-hiddenbar-20260810 -- \
-  Brewfile README.md setup/bootstrap.sh docs/index.md docs/setup.md
-git rm docs/menubar.md scripts/app-settings.sh \
-  scripts/hiddenbar-settings.sh scripts/thaw-settings.sh \
-  hiddenbar/preferences.plist thaw/preferences.plist
+git switch --detach menubar-pre-hiddenbar-20260810
 ```

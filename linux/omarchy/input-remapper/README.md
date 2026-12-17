@@ -16,7 +16,7 @@ python3 setup/orbweaver-mmo.py --apply
 This creates `~/.config/input-remapper-2/presets/Razer Razer Orbweaver Chroma/Orbweaver MMO.json`.
 It preserves other presets and autoload preferences. Reinstalling backs up a
 changed copy before replacement. GUI changes remain local; copy the edited
-preset back to `input-remapper/orbweaver-mmo.json` explicitly to keep them here.
+preset back to `linux/omarchy/input-remapper/orbweaver-mmo.json` explicitly to keep them here.
 Bootstrap installs Input Remapper only with `--gaming` and does not copy this
 preset automatically. Omitting `--gaming` on later runs leaves it installed.
 

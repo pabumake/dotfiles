@@ -1,9 +1,11 @@
 # Working in this repository
 
-Public dotfiles for macOS and Omarchy, managed with GNU Stow. Each top-level
-directory except `setup/`, `scripts/`, `docs/`, `archived/`, `sunset/` and
-`wallpapers/` is a Stow package. `README.md` lists the packages;
-`docs/setup.md` documents bootstrap behavior.
+Public dotfiles for macOS and Omarchy, managed with GNU Stow. Stow packages
+live by platform: cross-platform ones in `shared/`, macOS ones in `macos/`, and
+Omarchy ones in `linux/omarchy/`. A new Linux distribution gets
+`linux/<distribution>/`; Windows gets `windows/`. Stow takes one `--dir` per
+folder, so keep package names unique across folders. `README.md` lists the
+packages; `docs/setup.md` and `docs/omarchy.md` document bootstrap behavior.
 
 ## Keep it generic
 
@@ -26,3 +28,27 @@ before applying. Run the Python tests with:
 ```bash
 python3 -B -m unittest discover -s setup -p 'test_*.py'
 ```
+
+## Layout migrations
+
+A change that moves, renames, or removes a stowed path or a managed file needs
+a layout migration, so machines with links into the old path move cleanly.
+
+- Raise `setup/layout-version` by one. Number the migration with the new
+  version: `NNNN-short-name`.
+- Write one script per OS, in that OS's bootstrap language:
+  `setup/migrations/macos/NNNN-name.sh` (Bash 3.2, sourcing `lib.sh`) and
+  `setup/migrations/omarchy/NNNN-name.py` (using `layout_migrations.py`).
+  Declare the moves; the engines plan, back up, and relink.
+- Replace only symlinks that resolve into this repository's old paths. Leave
+  regular files, directories, and other links in place and report them.
+- On any mismatch, stop before the first change with a message that says what
+  to fix.
+- Back up every replaced link under
+  `${XDG_STATE_HOME:-$HOME/.local/state}/pabu-dotfiles/backups/`.
+- Support `--dry-run` (report each change, write nothing) and `--yes`.
+- Make it idempotent: a second run changes nothing. The runners record the
+  version only after a migration succeeds and refuse a checkout older than the
+  machine.
+- Test it in `setup/test_layout_migrations.py` against a home stowed from the
+  old layout.

@@ -38,7 +38,7 @@ Remove the temporary file afterward when it is no longer needed.
 | `--dry-run` | Report every phase without changing files, packages, or Git state |
 | `--yes` | Accept ordinary prompts after the plan is printed |
 | `--upgrade` | Upgrade declared packages after installing missing ones |
-| `--include-trials` | Also install optional packages from `Brewfile.trials` for this run |
+| `--include-trials` | Also install optional packages from `macos/Brewfile.trials` for this run |
 | `--no-repo-update` | Use the current checkout without fetching or pulling |
 | `--backup-conflicts` | Permit conflict backups when using `--yes` |
 | `--trust-third-party` | Approve the required item-level Homebrew trust entries |
@@ -71,15 +71,15 @@ changing Homebrew's trust configuration.
 
 ## What gets installed
 
-The committed `Brewfile` is the source of truth for Homebrew packages.
+The committed `macos/Brewfile` is the source of truth for Homebrew packages.
 Additional installation paths have their own controls:
 
 | Component | Source | When it runs |
 | --- | --- | --- |
-| Standard Homebrew packages | `Brewfile` | Every bootstrap; upgrades require `--upgrade` |
-| Trial Homebrew packages | `Brewfile.trials` | Only with `--include-trials` |
+| Standard Homebrew packages | `macos/Brewfile` | Every bootstrap; upgrades require `--upgrade` |
+| Trial Homebrew packages | `macos/Brewfile.trials` | Only with `--include-trials` |
 | ZMK Studio | `scripts/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
-| Herdr app | Official Homebrew `herdr-app` cask in `Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
+| Herdr app | Official Homebrew `herdr-app` cask in `macos/Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
 | Shared agent skills | `scripts/setup-skills.sh` | When a supported agent CLI is detected; bypass with `--skip-skills` |
 
@@ -165,9 +165,9 @@ Intel systems.
 
 ### Optional trial installations
 
-`Brewfile.trials` holds macOS packages under evaluation. It currently contains
+`macos/Brewfile.trials` holds macOS packages under evaluation. It currently contains
 [Kagi's Orion browser](https://formulae.brew.sh/cask/orion), using the official
-Homebrew `orion` cask. It is excluded from the standard `Brewfile`.
+Homebrew `orion` cask. It is excluded from the standard `macos/Brewfile`.
 
 ```bash
 ./setup/bootstrap.sh --include-trials --dry-run
@@ -180,8 +180,8 @@ the trial packages and installs missing ones without upgrades. Combining it
 with `--upgrade` also upgrades trials. Runs without the flag neither install,
 upgrade, nor remove trials. Installing Orion does not change the default browser.
 
-Add future trials to `Brewfile.trials`. To adopt one, move its declaration into
-`Brewfile` and update bootstrap's package summary arrays. To reject Orion, remove
+Add future trials to `macos/Brewfile.trials`. To adopt one, move its declaration into
+`macos/Brewfile` and update bootstrap's package summary arrays. To reject Orion, remove
 its trial declaration and explicitly uninstall it on each test Mac:
 
 ```bash
@@ -231,7 +231,7 @@ must therefore be granted separately on every device.
 Vorssaint does not provide command-line settings export or import. Bootstrap
 must not substitute a raw `defaults import`, which bypasses Vorssaint's key and
 type validation and can overwrite local state. Keep an official export at
-`vorssaint/settings.plist` only after checking it for scratchpad text, snippets,
+`macos/vorssaint/settings.plist` only after checking it for scratchpad text, snippets,
 saved links, and other personal configuration. Bootstrap validates and reports
 that file, but Vorssaint must import it after the app is installed.
 
@@ -356,20 +356,48 @@ checkout. The Omarchy bootstrap always uses the current checkout directly.
 ## Stow packages
 
 ```text
-aerospace borders herdr-app nvim starship yazi zsh gh-manager
+shared/  herdr-app nvim starship yazi gh-manager claude codex
+macos/   aerospace borders zsh
 ```
 
-Each package repeats the path it creates below the home directory:
+Stow takes one `--dir` per run, so bootstrap stows `shared/` and `macos/`
+separately. Package names are unique across both folders. Each package repeats
+the path it creates below the home directory:
 
 ```text
-~/.aerospace.toml             → aerospace/.aerospace.toml
-~/.config/borders/bordersrc   → borders/.config/borders/bordersrc
-~/.config/herdr-app/          → herdr-app/.config/herdr-app/
-~/.config/nvim/               → nvim/.config/nvim/
-~/.config/starship.toml       → starship/.config/starship.toml
-~/.config/yazi/yazi.toml      → yazi/.config/yazi/yazi.toml
-~/.config/yazi/theme.toml     → yazi/.config/yazi/theme.toml
+~/.aerospace.toml             → macos/aerospace/.aerospace.toml
+~/.config/borders/bordersrc   → macos/borders/.config/borders/bordersrc
+~/.config/herdr-app/          → shared/herdr-app/.config/herdr-app/
+~/.config/nvim/               → shared/nvim/.config/nvim/
+~/.config/starship.toml       → shared/starship/.config/starship.toml
+~/.config/yazi/yazi.toml      → shared/yazi/.config/yazi/yazi.toml
+~/.config/yazi/theme.toml     → shared/yazi/.config/yazi/theme.toml
 ```
+
+### Layout migrations
+
+When the repository moves a stowed path, existing links still point at the old
+one. Before Stow, bootstrap runs `setup/layout-migrations.sh`, which applies
+each migration in `setup/migrations/macos/` above the version this Mac has
+recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
+version 0). Migration 0001 relinks the packages that moved into `shared/` and
+`macos/`. On a Mac, Stow links whole folders, so the Herdr app writes runtime
+files into the checkout; the migration moves those leftovers to the new folder.
+
+A migration replaces only links that point into this repository's old package
+paths and backs each one up under
+`~/.local/state/pabu-dotfiles/backups/layout-NNNN-*/`. It leaves regular files
+and other links alone and reports them. If something does not match, it stops
+before any change and says what to fix. To run or preview it on its own:
+
+```bash
+./setup/layout-migrations.sh --dry-run
+./setup/layout-migrations.sh
+```
+
+A checkout older than the recorded version is an error: update the checkout
+instead of downgrading. Quit the Herdr app before the first run after this
+change, so it does not write into the old folder during the move.
 
 The Herdr desktop app rewrites its shipped files and runtime state under
 `~/.config/herdr-app`. Git tracks the personal `settings.json`, `keys.json`,
@@ -516,8 +544,8 @@ will reinstall SwipeAeroSpace because gestures are part of every managed setup.
 
 - **Homebrew:** rerun the official installer or complete the Command Line Tools prompt.
 - **Repository:** resolve local changes or divergence manually, then rerun; never reset merely for the bootstrap.
-- **Packages:** rerun `brew bundle check --verbose --file="$HOME/src/dotfiles/Brewfile"`. An available update can make this check fail even when bootstrap's install-only mode needs no new packages.
-- **Trials:** inspect `brew bundle list --all --file="$HOME/src/dotfiles/Brewfile.trials"`; add `--include-trials` to install them through bootstrap.
+- **Packages:** rerun `brew bundle check --verbose --file="$HOME/src/dotfiles/macos/Brewfile"`. An available update can make this check fail even when bootstrap's install-only mode needs no new packages.
+- **Trials:** inspect `brew bundle list --all --file="$HOME/src/dotfiles/macos/Brewfile.trials"`; add `--include-trials` to install them through bootstrap.
 - **Stow:** inspect the printed targets and the timestamped conflict manifest.
 - **JankyBorders:** run `./scripts/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
 - **Trackpad gestures:** run `./scripts/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.

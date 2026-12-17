@@ -186,16 +186,12 @@ cd ~/src/dotfiles
 stow --delete --target="$HOME" borders
 ```
 
-To prepare a complete repository rollback, restore the changed managed files
-from the checkpoint, remove the new Stow package, and optionally uninstall the
-formula:
+To prepare a complete repository rollback, check out the checkpoint, which
+predates the platform layout, and optionally uninstall the formula:
 
 ```bash
 cd ~/src/dotfiles
-git restore --source=aerospace-pre-jankyborders-20260810 -- \
-  Brewfile README.md aerospace/.aerospace.toml setup/bootstrap.sh \
-  docs/aerospace.md docs/index.md docs/setup.md
-git rm -r borders scripts/borders-service.sh
+git switch --detach aerospace-pre-jankyborders-20260810
 brew services stop borders
 brew uninstall borders
 ```
@@ -210,7 +206,8 @@ known-good configuration from before the Omachy-inspired workflow was added.
 
 ```bash
 cd ~/src/dotfiles
-git restore --source=aerospace-pre-omachy-20260810 -- aerospace/.aerospace.toml
+# The tag predates the platform layout: read the file from its old path.
+git show aerospace-pre-omachy-20260810:aerospace/.aerospace.toml > macos/aerospace/.aerospace.toml
 aerospace reload-config --dry-run --warnings-as-errors
 aerospace reload-config
 ```
@@ -218,7 +215,7 @@ aerospace reload-config
 To recover the current committed config after rehearsing a restore:
 
 ```bash
-git restore aerospace/.aerospace.toml
+git restore macos/aerospace/.aerospace.toml
 aerospace reload-config --dry-run --warnings-as-errors
 aerospace reload-config
 ```

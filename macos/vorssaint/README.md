@@ -1,6 +1,6 @@
 # Vorssaint settings
 
-Vorssaint's supported settings backup belongs at `vorssaint/settings.plist`.
+Vorssaint's supported settings backup belongs at `macos/vorssaint/settings.plist`.
 Create it in Vorssaint 3.3.2 or newer with **Settings → Advanced → Export
 Settings**. Review the file before committing it because portable settings can
 include scratchpad text, snippets, saved links, and per-app choices.

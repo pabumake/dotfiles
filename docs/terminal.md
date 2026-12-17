@@ -44,7 +44,7 @@ Scrollback editing has no direct GUI equivalent; `Cmd+F` searches history.
 
 > **Retired:** the Herdr TUI and Ghostty are retired on all platforms. Their
 > Stow folders now live under `sunset/` and the Herdr desktop app
-> (`herdr-app/`) supersedes the TUI. The old prefix shortcuts and Stow/reload
+> (`shared/herdr-app/`) supersedes the TUI. The old prefix shortcuts and Stow/reload
 > instructions below describe the retired setup. Yazi remains managed.
 
 The retired Herdr TUI owned workspaces, tabs, panes, navigation, splits, zoom,
@@ -58,7 +58,7 @@ helpers. Its managed configuration shows hidden files and adds a coordinated
 theme while inheriting the remaining upstream defaults:
 
 ```text
-yazi/
+shared/yazi/
 └── .config/
     └── yazi/
         ├── theme.toml
