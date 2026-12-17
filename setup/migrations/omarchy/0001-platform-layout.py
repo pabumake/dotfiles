@@ -13,9 +13,10 @@ MOVES = [
     Move('omarchy-bash', 'linux/omarchy/omarchy-bash'),
     Move('omarchy-desktop', 'linux/omarchy/omarchy-desktop'),
     Move('omarchy-handy', 'linux/omarchy/omarchy-handy'),
-    # The hold-to-quit plugin left omarchy-desktop for a package of its own.
-    Move('omarchy-desktop', 'linux/omarchy/omarchy-hold-to-quit',
-         '.config/omarchy/plugins/pabu.hold-to-quit'),
+    # Shell plugins live in linux/omarchy/plugins/<id>/ and link into
+    # ~/.config/omarchy/plugins/<id>/.
+    Move('omarchy-desktop/.config/omarchy/plugins/pabu.hold-to-quit',
+         'linux/omarchy/plugins/pabu.hold-to-quit', '.config/omarchy/plugins/pabu.hold-to-quit'),
 ]
 
 

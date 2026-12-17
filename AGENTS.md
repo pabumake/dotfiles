@@ -2,7 +2,8 @@
 
 Public dotfiles for macOS and Omarchy, managed with GNU Stow. Stow packages
 live by platform: cross-platform ones in `shared/`, macOS ones in `macos/`, and
-Omarchy ones in `linux/omarchy/`. A new Linux distribution gets
+Omarchy ones in `linux/omarchy/` (shell plugins in `linux/omarchy/plugins/<id>/`,
+linked into `~/.config/omarchy/plugins/<id>/`). A new Linux distribution gets
 `linux/<distribution>/`; Windows gets `windows/`. Stow takes one `--dir` per
 folder, so keep package names unique across folders. `README.md` lists the
 packages; `docs/setup.md` and `docs/omarchy.md` document bootstrap behavior.

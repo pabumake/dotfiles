@@ -12,14 +12,15 @@ import tempfile
 REPO = Path(__file__).resolve().parent.parent
 RELATIVE = Path('.config/pabu-dotfiles/omarchy')
 PACKAGE = 'linux/omarchy/omarchy-desktop'
-# Stow packages that desktop apply links: the overlay and the local plugins.
-PACKAGES = (PACKAGE, 'linux/omarchy/omarchy-hold-to-quit')
+PLUGINS = 'linux/omarchy/plugins'
 DOCK_FILES = ('dock-settings.json', 'dock-pinned.json')
-# Shell plugins kept in this repository, one Stow package each under
-# linux/omarchy/omarchy-<name>. Stow links them into
-# ~/.config/omarchy/plugins; they are services, so they need no bar placement,
-# but Omarchy leaves a new third-party plugin disabled until it is enabled.
-LOCAL_PLUGINS = {'pabu.hold-to-quit': 'linux/omarchy/omarchy-hold-to-quit'}
+# Shell plugins kept in this repository under linux/omarchy/plugins/<id>/. Stow
+# links them into ~/.config/omarchy/plugins/<id>/; they are services, so they
+# need no bar placement, but Omarchy leaves a new third-party plugin disabled
+# until it is enabled.
+LOCAL_PLUGINS = ('pabu.hold-to-quit',)
+# Stow packages that desktop apply links: the overlay and the local plugins.
+PACKAGES = (PACKAGE, *(f'{PLUGINS}/{plugin_id}' for plugin_id in LOCAL_PLUGINS))
 BEGIN = '-- BEGIN pabu-dotfiles omarchy'
 END = '-- END pabu-dotfiles omarchy'
 PINS_BEGIN = '-- air.workspaces: BEGIN auto-generated workspace pins'
@@ -183,8 +184,8 @@ class Desktop:
             if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
                 raise RuntimeError(f'Invalid bar layout: {section}')
         self.plugin_plans = [self.plan_plugin(plugin) for plugin in self.plugins]
-        for plugin_id, package in LOCAL_PLUGINS.items():
-            manifest = read_json(self.repo / package / '.config/omarchy/plugins' / plugin_id / 'manifest.json')
+        for plugin_id in LOCAL_PLUGINS:
+            manifest = read_json(self.repo / PLUGINS / plugin_id / 'manifest.json')
             if manifest.get('id') != plugin_id:
                 raise RuntimeError(f'Unexpected local plugin identity: {plugin_id}')
         self.local_enable = list(LOCAL_PLUGINS)
@@ -346,6 +347,8 @@ def main():
         moved = []
         stows = bootstrap.stow_commands(REPO, desktop.home, PACKAGES)
         try:
+            for directory in bootstrap.stow_target_dirs(desktop.home, PACKAGES):
+                directory.mkdir(parents=True, exist_ok=True)
             for path in conflicts:
                 backup(path, move=True)
                 destination = backup.directory / path.relative_to(desktop.home)

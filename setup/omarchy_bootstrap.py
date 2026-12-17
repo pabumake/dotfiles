@@ -18,8 +18,13 @@ REPO = Path(__file__).resolve().parent.parent
 # each folder is stowed separately; package names stay unique across folders.
 STOW_DIRS = {
     "shared": ("nvim", "starship", "yazi", "gh-manager", "herdr-app", "claude", "codex"),
-    "linux/omarchy": ("omarchy-bash", "omarchy-desktop", "omarchy-hold-to-quit", "omarchy-handy"),
+    "linux/omarchy": ("omarchy-bash", "omarchy-desktop", "omarchy-handy"),
+    # Shell plugins keep the plugin's own layout: each one is a package whose
+    # files link into ~/.config/omarchy/plugins/<id>/.
+    "linux/omarchy/plugins": ("pabu.hold-to-quit",),
 }
+# Home-relative folder each package links into, by Stow folder; $HOME if absent.
+STOW_TARGETS = {"linux/omarchy/plugins": ".config/omarchy/plugins/{name}"}
 PACKAGES = tuple(f"{folder}/{name}" for folder, names in STOW_DIRS.items() for name in names)
 DEPENDENCIES = (
     "git", "stow", "starship", "eza", "yazi", "neovim", "ripgrep",
@@ -104,21 +109,33 @@ def ignore_patterns(repo):
     return layout_migrations.stow_ignore_rules(repo)
 
 
+def stow_target(package):
+    """The home-relative folder a package links into ("" for $HOME)."""
+    folder, _, name = package.rpartition("/")
+    return STOW_TARGETS.get(folder, "").format(name=name)
+
+
 def stow_commands(repo, home, packages=PACKAGES, *options):
-    """One Stow command per folder that holds the given packages."""
+    """One Stow command per folder and target that hold the given packages."""
     groups = {}
     for package in packages:
         folder, _, name = package.rpartition("/")
-        groups.setdefault(folder, []).append(name)
+        groups.setdefault((folder, stow_target(package)), []).append(name)
     names = [name for group in groups.values() for name in group]
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
         raise RuntimeError("Stow package names must be unique across folders: " + " ".join(duplicates))
-    return [["stow", "--no-folding", "--restow", f"--dir={repo / folder}", f"--target={home}",
-             *options, *group] for folder, group in groups.items()]
+    return [["stow", "--no-folding", "--restow", f"--dir={repo / folder}", f"--target={home / target}",
+             *options, *group] for (folder, target), group in groups.items()]
+
+
+def stow_target_dirs(home, packages=PACKAGES):
+    """Target folders below $HOME that must exist before Stow runs."""
+    return sorted({home / stow_target(package) for package in packages if stow_target(package)})
 
 
 def managed_files(repo, packages=PACKAGES):
+    """Yield (package root, source, home-relative target) for every linked file."""
     rules = [re.compile(pattern) for pattern in ignore_patterns(repo)]
     for package in packages:
         root = repo / package
@@ -129,16 +146,23 @@ def managed_files(repo, packages=PACKAGES):
             if any(rule.search(relative.as_posix()) for rule in rules):
                 continue
             if source.is_file() or source.is_symlink():
-                yield root, source, relative
+                yield root, source, Path(stow_target(package)) / relative
 
 
 def conflicts_for(repo, home, packages=PACKAGES):
     conflicts = set()
     for root, source, relative in managed_files(repo, packages):
+        prefix = len(Path(stow_target(root.relative_to(repo).as_posix())).parts)
         target = home
         for index, part in enumerate(relative.parts):
             target = target / part
-            corresponding = root.joinpath(*relative.parts[:index + 1])
+            if index < prefix:
+                # The target folder itself must be a real directory.
+                if target.is_symlink() or (exists(target) and not target.is_dir()):
+                    conflicts.add(target)
+                    break
+                continue
+            corresponding = root.joinpath(*relative.parts[prefix:index + 1])
             if target.is_symlink():
                 if target.resolve() != corresponding.resolve():
                     conflicts.add(target)
@@ -353,6 +377,8 @@ def main():
     try:
         for path in conflicts:
             moved.append((path, backup_path(path, move=True)))
+        for directory in stow_target_dirs(home):
+            directory.mkdir(parents=True, exist_ok=True)
         for stow in stows:
             run(*stow, "--simulate", "--verbose=1")
     except BaseException:

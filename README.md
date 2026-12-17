@@ -11,7 +11,7 @@ which link into `$HOME`:
 | --- | --- |
 | `shared/` | Cross-platform Stow packages |
 | `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
-| `linux/omarchy/` | Omarchy Stow packages and the Input Remapper preset |
+| `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, and the Input Remapper preset |
 | `setup/`, `scripts/` | Bootstraps, layout migrations, and helpers |
 | `docs/`, `archived/`, `sunset/`, `wallpapers/` | Guides, retired and legacy files, wallpapers |
 
@@ -37,7 +37,7 @@ existing machines; see [Setup](docs/setup.md#layout-migrations) and
 | `shared/codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/codex-settings.sh` |
 | `linux/omarchy/omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
 | `linux/omarchy/omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugin list |
-| `linux/omarchy/omarchy-hold-to-quit` | Omarchy | The `pabu.hold-to-quit` shell plugin behind Super+Q |
+| `linux/omarchy/plugins/pabu.hold-to-quit` | Omarchy | The shell plugin behind Super+Q; each folder in `linux/omarchy/plugins/` links into `~/.config/omarchy/plugins/<id>/` |
 | `linux/omarchy/omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
 
 The bootstraps select the packages for their platform. The legacy

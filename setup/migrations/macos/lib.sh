@@ -11,10 +11,9 @@ LAYOUT_YES=0
 LAYOUT_PLAN_OUT=""
 LAYOUT_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 
-MOVE_OLD=()   # repo-relative old package path (with subpath)
-MOVE_NEW=()   # repo-relative new package path (with subpath)
-MOVE_ROOT=()  # repo-relative new package root
-MOVE_ONLY=()  # subpath inside the package, or empty
+MOVE_OLD=()     # repo-relative old path
+MOVE_NEW=()     # repo-relative new path
+MOVE_TARGET=()  # home-relative folder that the new path links into, or empty
 
 CARRY_SRC=(); CARRY_DST=()
 RELINK_PATH=(); RELINK_OLD=(); RELINK_NEW=()
@@ -55,14 +54,13 @@ layout_parse_args() {
   LAYOUT_REPO="$(cd "${LAYOUT_REPO}" 2>/dev/null && pwd -P)" || layout_die "Repository not found"
 }
 
-# layout_move OLD NEW [ONLY]: package path OLD moved to NEW. ONLY limits the
-# move to one subpath inside the package.
+# layout_move OLD NEW [TARGET]: repository path OLD moved to NEW. Files under
+# NEW link into $HOME/TARGET at the same relative path; by default TARGET is
+# $HOME itself, as for an ordinary Stow package.
 layout_move() {
-  local only="${3:-}"
-  MOVE_OLD+=("$1${only:+/${only}}")
-  MOVE_NEW+=("$2${only:+/${only}}")
-  MOVE_ROOT+=("$2")
-  MOVE_ONLY+=("${only}")
+  MOVE_OLD+=("$1")
+  MOVE_NEW+=("$2")
+  MOVE_TARGET+=("${3:-}")
 }
 
 # Collapse //, . and .. in an absolute path without touching the file system.
@@ -184,7 +182,7 @@ layout_classify() {
 }
 
 layout_plan() {
-  local index root source destination new_root scan file relative target part parts last
+  local index root source destination scan file inside relative target part parts last
   for ((index = 0; index < ${#MOVE_NEW[@]}; index++)); do
     [ -e "${LAYOUT_REPO}/${MOVE_NEW[${index}]}" ] || \
       ERRORS+=("${MOVE_NEW[${index}]} is missing. Check out a commit at layout version ${LAYOUT_LABEL} or newer, then rerun.")
@@ -210,11 +208,11 @@ layout_plan() {
   done < <(layout_old_roots)
 
   for ((index = 0; index < ${#MOVE_NEW[@]}; index++)); do
-    new_root="${LAYOUT_REPO}/${MOVE_ROOT[${index}]}"
     scan="${LAYOUT_REPO}/${MOVE_NEW[${index}]}"
     while IFS= read -r file; do
-      relative="${file#"${new_root}"/}"
-      layout_ignored "${relative}" && continue
+      inside="${file#"${scan}"/}"
+      layout_ignored "${inside}" && continue
+      relative="${MOVE_TARGET[${index}]:+${MOVE_TARGET[${index}]}/}${inside}"
       target="${HOME}"
       IFS=/ read -r -a parts <<< "${relative}"
       last=$((${#parts[@]} - 1))

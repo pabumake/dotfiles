@@ -25,7 +25,7 @@ OMARCHY_MOVES = [*((f'shared/{name}', name) for name in SHARED),
                  ('linux/omarchy/omarchy-bash', 'omarchy-bash'),
                  ('linux/omarchy/omarchy-desktop', 'omarchy-desktop'),
                  ('linux/omarchy/omarchy-handy', 'omarchy-handy'),
-                 (f'linux/omarchy/omarchy-hold-to-quit/{HOLD}', f'omarchy-desktop/{HOLD}')]
+                 ('linux/omarchy/plugins/pabu.hold-to-quit', f'omarchy-desktop/{HOLD}')]
 MACOS_MOVES = [*((f'shared/{name}', name) for name in SHARED),
                *((f'macos/{name}', name) for name in ('aerospace', 'borders', 'zsh'))]
 
@@ -212,11 +212,11 @@ class OmarchyLayoutTests(LayoutFixture, unittest.TestCase):
         self.assertEqual(bootstrap.conflicts_for(self.repo, self.home), [])
         return output
 
-    def test_hold_to_quit_plugin_moves_to_its_own_package(self):
+    def test_hold_to_quit_plugin_moves_to_the_plugins_folder(self):
         result = self.migrate('--yes')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         for name in ('manifest.json', 'Service.qml', 'i18n/en.json'):
-            self.assert_points_to(f'{HOLD}/{name}', f'linux/omarchy/omarchy-hold-to-quit/{HOLD}/{name}')
+            self.assert_points_to(f'{HOLD}/{name}', f'linux/omarchy/plugins/pabu.hold-to-quit/{name}')
         self.assert_points_to('.config/pabu-dotfiles/omarchy/bindings.lua',
                               'linux/omarchy/omarchy-desktop/.config/pabu-dotfiles/omarchy/bindings.lua')
         self.assertFalse((self.repo / 'omarchy-desktop').exists())
@@ -329,7 +329,10 @@ class StowGroupingTests(unittest.TestCase):
         bootstrap = __import__('importlib.util').util.module_from_spec(spec)
         spec.loader.exec_module(bootstrap)
         commands = bootstrap.stow_commands(Path('/repo'), Path('/home'))
-        self.assertEqual([command[3] for command in commands], ['--dir=/repo/shared', '--dir=/repo/linux/omarchy'])
+        self.assertEqual([(command[3], command[4]) for command in commands], [
+            ('--dir=/repo/shared', '--target=/home'),
+            ('--dir=/repo/linux/omarchy', '--target=/home'),
+            ('--dir=/repo/linux/omarchy/plugins', '--target=/home/.config/omarchy/plugins/pabu.hold-to-quit')])
         self.assertTrue(all('--no-folding' in command for command in commands))
         with self.assertRaisesRegex(RuntimeError, 'unique'):
             bootstrap.stow_commands(Path('/repo'), Path('/home'), ('shared/nvim', 'linux/omarchy/nvim'))

@@ -41,10 +41,11 @@ Font, then applies `scripts/claude-settings.sh` and, when Codex is installed,
 `scripts/codex-settings.sh`. Both keep the other settings in those files.
 
 Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `herdr-app`, `claude`,
-and `codex` from `shared/`, and `omarchy-bash`, `omarchy-desktop`,
-`omarchy-hold-to-quit`, and `omarchy-handy` from `linux/omarchy/`, below your
-home directory, with directory folding disabled. Stow takes one `--dir` per
-run, so each folder is stowed separately. Configuration lives under `~/.config`; the Handy adapters
+and `codex` from `shared/`, and `omarchy-bash`, `omarchy-desktop`, and
+`omarchy-handy` from `linux/omarchy/`, below your home directory, with
+directory folding disabled. Each shell plugin in `linux/omarchy/plugins/<id>/`
+links into `~/.config/omarchy/plugins/<id>/`. Stow takes one `--dir` per run,
+so each folder is stowed separately. Configuration lives under `~/.config`; the Handy adapters
 also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are
 rejected rather than redirected unexpectedly.
@@ -229,9 +230,9 @@ The hold time is `hold_to_quit_ms` in the tracked `bindings.lua`. It defaults
 to 800 ms, Vorssaint's default, and the plugin limits it to 250-2000 ms, the
 same range as Vorssaint. Change the number, then run `hyprctl reload`.
 
-The card is the `pabu.hold-to-quit` shell plugin, the Stow package
-`linux/omarchy/omarchy-hold-to-quit/`. Stow links it into
-`~/.config/omarchy/plugins/`, and desktop setup enables it with
+The card is the `pabu.hold-to-quit` shell plugin in
+`linux/omarchy/plugins/pabu.hold-to-quit/`. Stow links its files into
+`~/.config/omarchy/plugins/pabu.hold-to-quit/`, and desktop setup enables it with
 `omarchy plugin enable`, because Omarchy leaves a new third-party plugin off.
 Hyprland passes it the focused window's address at the press, from
 `hyprctl activewindow`. If the shell is not running, Super+Q does nothing,
@@ -371,7 +372,7 @@ migration in `setup/migrations/omarchy/` above the version this machine has
 recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
 version 0). The dry run prints every planned relink and does not list those
 links as conflicts. Migration 0001 relinks the packages that moved into
-`shared/` and `linux/omarchy/`, including the hold-to-quit plugin's new package.
+`shared/` and `linux/omarchy/`, including the hold-to-quit plugin, now in `linux/omarchy/plugins/`.
 
 A migration replaces only links that point into this repository's old package
 paths and backs each one up under
@@ -412,7 +413,9 @@ To undo links from this bootstrap:
 stow --delete --dir="$HOME/src/dotfiles/shared" --target="$HOME" \
   nvim starship yazi gh-manager herdr-app claude codex
 stow --delete --dir="$HOME/src/dotfiles/linux/omarchy" --target="$HOME" \
-  omarchy-bash omarchy-desktop omarchy-hold-to-quit omarchy-handy
+  omarchy-bash omarchy-desktop omarchy-handy
+stow --delete --dir="$HOME/src/dotfiles/linux/omarchy/plugins" \
+  --target="$HOME/.config/omarchy/plugins/pabu.hold-to-quit" pabu.hold-to-quit
 ```
 
 Then restore the desired files and desktop preferences from the printed backup directory. Restore

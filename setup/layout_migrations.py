@@ -69,15 +69,18 @@ def within(path, prefix):
 
 
 class Move:
-    """Package path `old` moved to `new`; `only` limits it to a subpath."""
+    """Repository path `old` moved to `new`.
 
-    def __init__(self, old, new, only=''):
-        self.old, self.new, self.only = old, new, only
+    Files under `new` link into $HOME/<target>/ at the same relative path; the
+    default target is $HOME itself, as for an ordinary Stow package.
+    """
+
+    def __init__(self, old, new, target=''):
+        self.old, self.new, self.target = old.strip('/'), new.strip('/'), target.strip('/')
 
     def bind(self, repo):
-        self.old_prefix = os.path.join(repo, self.old, self.only).rstrip('/')
-        self.new_prefix = os.path.join(repo, self.new, self.only).rstrip('/')
-        self.new_root = Path(repo, self.new)
+        self.old_prefix = os.path.join(repo, self.old)
+        self.new_prefix = os.path.join(repo, self.new)
         return self
 
 
@@ -120,7 +123,7 @@ def plan_moves(repo, home, moves, label):
     home = Path(home)
     moves = [move.bind(str(repo)) for move in moves]
     plan = Plan(label)
-    plan.old_roots = sorted({repo / move.old for move in moves})
+    plan.old_roots = sorted({repo / move.old.split('/')[0] for move in moves})
     for move in moves:
         if not os.path.exists(move.new_prefix):
             plan.errors.append(f'{Path(move.new_prefix).relative_to(repo)} is missing. '
@@ -159,9 +162,10 @@ def plan_moves(repo, home, moves, label):
         for directory, directories, files in os.walk(move.new_prefix):
             entries = files + [d for d in directories if os.path.islink(os.path.join(directory, d))]
             for name in sorted(entries):
-                relative = Path(directory, name).relative_to(move.new_root)
-                if any(rule.search(relative.as_posix()) for rule in rules):
+                inside = Path(directory, name).relative_to(move.new_prefix)
+                if any(rule.search(inside.as_posix()) for rule in rules):
                     continue
+                relative = Path(move.target) / inside
                 target = home
                 for index, part in enumerate(relative.parts):
                     target = target / part
