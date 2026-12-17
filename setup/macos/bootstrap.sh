@@ -7,7 +7,7 @@ HOMEBREW_INSTALL_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/in
 DEFAULT_REPO_DIR="${HOME}/src/dotfiles"
 
 FORMULAE=(git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node)
-CASKS=(aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
+CASKS=(aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font font-hack-nerd-font)
 REPLACED_CASKS=(caffeine flameshot caskhub)
 VORSSAINT_SETTINGS_RELATIVE="macos/vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then

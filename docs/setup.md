@@ -105,7 +105,7 @@ git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zo
 ### Casks
 
 ```text
-aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font
+aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font font-hack-nerd-font
 ```
 
 On Apple Silicon, bootstrap also installs `herdr-app` and `vorssaint`. These
