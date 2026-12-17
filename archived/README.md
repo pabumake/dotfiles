@@ -1,6 +1,6 @@
 # Archived / sunset packages
 
-Tools this repo has fully retired. Their Stow-package folders now live under
+Tools this repo has fully retired. Their files now live under
 `sunset/` at the repository root, out of the active Stow selection on every
 platform.
 
@@ -19,11 +19,12 @@ can have any folder name.
 
 ## Retired
 
-| Stow package | Retired | Replaced by | Removal driver |
+| Archive | Retired | Replaced by | Removal driver |
 |---|---|---|---|
 | `sunset/cliamp/` | 2026-08 | `mole` (macOS) | `scripts/macos/sunset-packages.sh` uninstalls the `cliamp` formula and the `bjarneo/cliamp` tap; Omarchy removes the `cliamp` package |
 | `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`shared/herdr-app/`) | `scripts/shared/sunset.sh` removes the stale `~/.config/herdr/config.toml` link; `scripts/macos/sunset-packages.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
 | `sunset/ghostty/` | 2026-12 | Herdr desktop app; Omarchy's own Ghostty config | `scripts/shared/sunset.sh` removes the stale `~/.config/ghostty/config.ghostty` link; `scripts/macos/sunset-packages.sh` uninstalls the `ghostty` cask; Omarchy keeps the Ghostty app with its own config |
+| `sunset/input-remapper/` (Orbweaver preset and helper) | 2026-12 | None | Omarchy disables and stops `input-remapper.service` and removes `input-remapper-git`. The preset was copied manually and local copies stay in place. |
 
 The Herdr desktop app (`shared/herdr-app/`) is installed through the official Homebrew
 `herdr-app` cask on Apple Silicon Macs and from

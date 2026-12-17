@@ -15,7 +15,7 @@ Run these commands from a checkout of the repository:
 | Platform | Preview | Apply | Optional additions |
 | --- | --- | --- | --- |
 | macOS 15.6+ | `./setup/bootstrap.sh --dry-run` | `./setup/bootstrap.sh` | `--include-trials` installs Orion; `--upgrade` upgrades declared packages |
-| Existing Omarchy desktop | `./setup/bootstrap-omarchy.sh --dry-run` | `./setup/bootstrap-omarchy.sh` | `--gaming` installs Steam, Input Remapper, and WowUp-CF |
+| Existing Omarchy desktop | `./setup/bootstrap-omarchy.sh --dry-run` | `./setup/bootstrap-omarchy.sh` | `--gaming` installs Steam and WowUp-CF |
 
 Both accept `--obsidian-llm-wiki --obsidian-vault PATH` for the optional
 [Obsidian agent wiki](setup.html#obsidian-agent-wiki). Trial, gaming, and wiki

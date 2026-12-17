@@ -38,11 +38,11 @@ DEPENDENCIES = (
 SOURCE_LINE = '[[ -r "$HOME/.config/pabu-dotfiles/bash.sh" ]] && source "$HOME/.config/pabu-dotfiles/bash.sh"'
 AUR_PACKAGES = ("keeper-password-manager", "zen-browser-bin", "handy-bin")
 # Installed only with --gaming.
-GAMING_AUR_PACKAGES = ("input-remapper-git", "wowup-cf-bin")
+GAMING_AUR_PACKAGES = ("wowup-cf-bin",)
 # Opt-in packages under evaluation. Orion is currently a macOS-only trial here.
 TRIAL_DEPENDENCIES = ()
 TRIAL_AUR_PACKAGES = ()
-RETIRED_PACKAGES = ("cliamp", "herdr")
+RETIRED_PACKAGES = ("cliamp", "herdr", "input-remapper-git")
 HERDR_APP_INSTALL_URL = "https://releases.herdr.dev/app/install.sh"
 MIME_DEFAULTS = {
     "text/html": "zen.desktop",
@@ -198,7 +198,7 @@ def main():
     parser.add_argument("--include-trials", action="store_true", help="Also install optional trial packages configured for Omarchy")
     parser.add_argument("--backup-conflicts", action="store_true", help="Back up conflicting Stow targets before replacing them")
     parser.add_argument("--gaming", action="store_true",
-                        help="Also install the gaming setup: Steam, Input Remapper, WowUp-CF")
+                        help="Also install the gaming setup: Steam and WowUp-CF")
     parser.add_argument("--skip-bash", action="store_true", help="Link the overlay without editing ~/.bashrc")
     parser.add_argument("--obsidian-llm-wiki", action="store_true", help="Initialize the optional Obsidian agent wiki")
     parser.add_argument("--obsidian-vault", help="Absolute vault path for the optional wiki (no default)")
@@ -253,6 +253,8 @@ def main():
     missing_aur = [pkg for pkg in aur_packages if not installed(pkg)]
     retired = [pkg for pkg in RETIRED_PACKAGES if installed(pkg)]
     removals = [["sudo", "pacman", "-R", "--noconfirm", *retired]] if retired else []
+    if "input-remapper-git" in retired:
+        removals.insert(0, ["sudo", "systemctl", "disable", "--now", "input-remapper.service"])
     applications = []
     if missing_aur:
         if not shutil.which("yay"):
@@ -260,13 +262,6 @@ def main():
         applications.append(["omarchy", "pkg", "aur", "add", *missing_aur])
     if args.gaming and not installed("steam"):
         applications.append(["omarchy", "install", "gaming", "steam"])
-    remapper_service_change = args.gaming and any(
-        subprocess.run(["systemctl", check, "--quiet", "input-remapper.service"],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0
-        for check in ("is-enabled", "is-active")
-    )
-    if remapper_service_change:
-        applications.append(["sudo", "systemctl", "enable", "--now", "input-remapper.service"])
     # Select Handy only when no dictation backend is configured; never override a choice.
     current_dictation = subprocess.run(["omarchy-default-dictation"], text=True,
                                        capture_output=True).stdout.strip()
@@ -293,7 +288,7 @@ def main():
     print("Hyprland desktop overlay managed through hooks")
     print("Defaults: Zen browser, Keeper URI handler"
           + (", Steam URI handlers" if args.gaming else ""))
-    print("Gaming setup: " + ("Steam, Input Remapper, WowUp-CF" if args.gaming else "skipped (use --gaming)"))
+    print("Gaming setup: " + ("Steam and WowUp-CF" if args.gaming else "skipped (use --gaming)"))
     if dictation_change:
         print("Planned: omarchy-dictation-use handy")
     for command in removals + applications + defaults:

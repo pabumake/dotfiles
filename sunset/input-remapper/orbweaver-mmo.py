@@ -10,7 +10,6 @@ import subprocess
 import tempfile
 
 
-REPO = Path(__file__).resolve().parents[3]
 DEVICE = "Razer Razer Orbweaver Chroma"
 PRESET = "Orbweaver MMO"
 
@@ -23,7 +22,7 @@ def main():
     if os.geteuid() == 0:
         parser.error("Run as your desktop user; only device access uses pkexec.")
     config = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "input-remapper-2"
-    source = REPO / "linux/omarchy/input-remapper/orbweaver-mmo.json"
+    source = Path(__file__).with_suffix(".json")
     target = config / "presets" / DEVICE / f"{PRESET}.json"
     data = json.loads(source.read_text())
     if not isinstance(data, list) or not data:
@@ -42,7 +41,7 @@ def main():
             print(f"Would apply {PRESET!r} to {DEVICE!r}")
         return
     if args.apply and not shutil.which("input-remapper-control"):
-        parser.error("Install Input Remapper with the Omarchy bootstrap first")
+        parser.error("This archived helper requires Input Remapper")
     if not target.exists() or target.read_bytes() != source.read_bytes():
         if target.exists():
             state = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))

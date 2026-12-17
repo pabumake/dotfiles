@@ -11,7 +11,7 @@ which link into `$HOME`:
 | --- | --- |
 | `shared/` | Cross-platform Stow packages |
 | `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
-| `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, theme bundles in `themes/`, and the Input Remapper preset |
+| `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, and theme bundles in `themes/` |
 | `setup/` | The two bootstrap entry points, and per-platform bootstraps and layout migrations |
 | `scripts/` | Helpers: `scripts/shared/` for both platforms, `scripts/macos/` for macOS |
 | `tests/` | Tests for both platforms, in `shared/`, `macos/`, and `linux/omarchy/` |
@@ -44,7 +44,7 @@ existing machines; see [macOS](docs/setup.md#layout-migrations) and
 | `linux/omarchy/plugins/pabu.hold-to-quit` | Omarchy | Shell plugin behind hold-to-quit Super+Q; each folder in `plugins/` links into `~/.config/omarchy/plugins/<id>/` |
 
 Each bootstrap selects the packages for its platform. Menu-bar preferences,
-key repeat, trackpad gestures, and the optional Input Remapper preset use
+key repeat, and trackpad gestures use
 helpers instead of Stow.
 
 The Herdr desktop app is the terminal on both platforms. It comes from the
@@ -101,15 +101,13 @@ For an existing Omarchy installation, run from this checkout:
 ```bash
 ./setup/bootstrap-omarchy.sh --dry-run
 ./setup/bootstrap-omarchy.sh
-# Optional Steam, Input Remapper, and WowUp-CF setup:
+# Optional Steam and WowUp-CF setup:
 ./setup/bootstrap-omarchy.sh --gaming
 ```
 
 The default setup installs Keeper, Zen, Ghostty, Handy, and the Herdr app. It
 manages the dock, keybindings, hold-to-quit Super+Q, monitors, and the US
-International keyboard layout. Gaming is opt-in on each run. The
-[Orbweaver MMO preset](linux/omarchy/input-remapper/README.md) is copied and
-applied separately. The [Omarchy guide](docs/omarchy.md) covers the rest.
+International keyboard layout. Gaming is opt-in on each run. The [Omarchy guide](docs/omarchy.md) covers the rest.
 
 ### Both platforms
 

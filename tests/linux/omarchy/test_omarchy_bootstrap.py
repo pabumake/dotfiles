@@ -51,7 +51,7 @@ class BootstrapTests(unittest.TestCase):
                      'x-scheme-handler/steam*) echo steam.desktop ;;\n'
                      '*) echo zen.desktop ;;\nesac')
         # Package managers are stubbed; all file linking uses the real GNU Stow.
-        self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr ]]')
+        self.command("pacman", '[[ "$2" != cliamp && "$2" != herdr && "$2" != input-remapper-git ]]')
         self.command("sudo", "echo unexpected-sudo >&2; exit 99")
         self.command("systemctl", "exit 0")
         self.command("codex", 'if [[ "$1 $2" == "features list" ]]; then '
@@ -289,12 +289,12 @@ class BootstrapTests(unittest.TestCase):
         Path(self.env["TEST_STATE"]).mkdir()
         self.command("yay", "exit 99")
         self.command("pacman", 'case "$2" in\n'
-                     'cliamp|herdr) exit 1 ;;\n'
-                     'keeper-password-manager|zen-browser-bin|input-remapper-git|wowup-cf-bin|steam) [[ -f "$TEST_STATE/$2" ]] ;;\n'
+                     'cliamp|herdr|input-remapper-git) exit 1 ;;\n'
+                     'keeper-password-manager|zen-browser-bin|wowup-cf-bin|steam) [[ -f "$TEST_STATE/$2" ]] ;;\n'
                      '*) exit 0 ;;\nesac')
         self.command("omarchy", 'echo "$*" >> "$TEST_STATE/commands"\n'
                      'case "$*" in\n'
-                     '"pkg aur add keeper-password-manager zen-browser-bin input-remapper-git wowup-cf-bin") touch "$TEST_STATE/keeper-password-manager" "$TEST_STATE/zen-browser-bin" "$TEST_STATE/input-remapper-git" "$TEST_STATE/wowup-cf-bin" ;;\n'
+                     '"pkg aur add keeper-password-manager zen-browser-bin wowup-cf-bin") touch "$TEST_STATE/keeper-password-manager" "$TEST_STATE/zen-browser-bin" "$TEST_STATE/wowup-cf-bin" ;;\n'
                      '"install gaming steam") touch "$TEST_STATE/steam" ;;\n'
                      '*) exit 99 ;;\nesac')
         before = self.snapshot()
@@ -307,7 +307,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("install gaming steam", result.stdout)
         self.assertIn("already installed (self-updating)", result.stdout)
-        self.assertIn("pkg aur add keeper-password-manager zen-browser-bin input-remapper-git wowup-cf-bin", result.stdout)
+        self.assertIn("pkg aur add keeper-password-manager zen-browser-bin wowup-cf-bin", result.stdout)
         self.assertEqual(before, self.snapshot())
         self.assertFalse((Path(self.env["TEST_STATE"]) / "commands").exists())
         result = self.invoke("--gaming", "--yes")
@@ -338,29 +338,31 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("Dictation backend 'voxtype' kept", result.stdout)
         self.assertEqual(state.read_text().strip(), "voxtype")
 
-    def test_remapper_service_is_planned_then_enabled_once(self):
-        state = self.base / "remapper-enabled"
-        self.env["REMAPPER_TEST_STATE"] = str(state)
-        self.command("systemctl", '[[ -f "$REMAPPER_TEST_STATE" ]]')
-        self.command("sudo", '[[ "$*" == "systemctl enable --now input-remapper.service" ]] || exit 99\n'
-                     'touch "$REMAPPER_TEST_STATE"')
-        result = self.invoke("--gaming", "--dry-run")
+    def test_remapper_retirement_stops_service_before_removal_even_with_gaming(self):
+        state = self.base / "remapper-installed"
+        state.touch()
+        log = self.base / "removal-log"
+        self.env.update(TEST_REMAPPER=str(state), TEST_REMOVALS=str(log))
+        self.command("pacman", 'case "$2" in cliamp|herdr) exit 1 ;; input-remapper-git) [[ -f "$TEST_REMAPPER" ]] ;; *) exit 0 ;; esac')
+        self.command("sudo", 'echo "$*" >> "$TEST_REMOVALS"\n'
+                     'if [[ "$*" == "pacman -R --noconfirm input-remapper-git" ]]; then rm "$TEST_REMAPPER"; fi')
+        commands = ["systemctl disable --now input-remapper.service", "pacman -R --noconfirm input-remapper-git"]
+        result = self.invoke("--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("sudo systemctl enable --now input-remapper.service", result.stdout)
-        self.assertFalse(state.exists())
-        result = self.invoke("--gaming", "--yes")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue(state.exists())
-        self.command("sudo", "exit 99")
-        result = self.invoke("--gaming", "--yes")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for command in commands:
+            self.assertIn("sudo " + command, result.stdout)
+        self.assertFalse(log.exists())
+        for _ in range(2):
+            result = self.invoke("--gaming", "--yes")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(log.read_text().splitlines(), commands)
 
     def test_retired_cliamp_removal_is_planned_and_only_runs_once(self):
         state = self.base / "cliamp-installed"
         state.touch()
         log = self.base / "removal-log"
         self.env.update(TEST_CLIAMP=str(state), TEST_REMOVALS=str(log))
-        self.command("pacman", 'case "$2" in herdr) exit 1 ;; cliamp) [[ -f "$TEST_CLIAMP" ]] ;; *) exit 0 ;; esac')
+        self.command("pacman", 'case "$2" in herdr|input-remapper-git) exit 1 ;; cliamp) [[ -f "$TEST_CLIAMP" ]] ;; *) exit 0 ;; esac')
         self.command("sudo", '[[ "$*" == "pacman -R --noconfirm cliamp" ]] || exit 99\n'
                      'echo "$*" >> "$TEST_REMOVALS"\nrm "$TEST_CLIAMP"')
         before = self.snapshot()
@@ -384,7 +386,7 @@ class BootstrapTests(unittest.TestCase):
         log = self.base / "removal-log"
         self.env.update(TEST_REMOVALS=str(log))
         # herdr (retired) and ghostty (kept) are installed; cliamp is not.
-        self.command("pacman", 'case "$2" in herdr|ghostty) exit 0 ;; cliamp) exit 1 ;; *) exit 0 ;; esac')
+        self.command("pacman", 'case "$2" in herdr|ghostty) exit 0 ;; cliamp|input-remapper-git) exit 1 ;; *) exit 0 ;; esac')
         self.command("sudo", 'echo "$*" >> "$TEST_REMOVALS"')
         # Remove the pre-seeded launcher entry so the app looks absent, and make
         # the installer create one so verification passes.
@@ -410,7 +412,7 @@ class BootstrapTests(unittest.TestCase):
         state = self.base / "ghostty-installed"
         log = self.base / "package-log"
         self.env.update(TEST_GHOSTTY=str(state), TEST_LOG=str(log))
-        self.command("pacman", 'case "$2" in cliamp|herdr) exit 1 ;; ghostty) [[ -f "$TEST_GHOSTTY" ]] ;; *) exit 0 ;; esac')
+        self.command("pacman", 'case "$2" in cliamp|herdr|input-remapper-git) exit 1 ;; ghostty) [[ -f "$TEST_GHOSTTY" ]] ;; *) exit 0 ;; esac')
         self.command("omarchy", '[[ "$*" == "pkg add ghostty" ]] || exit 99\n'
                      'echo "$*" >> "$TEST_LOG"\ntouch "$TEST_GHOSTTY"')
         before = self.snapshot()

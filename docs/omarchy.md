@@ -27,7 +27,7 @@ For unattended setup, explicitly allow replacements of conflicting configs:
 | `--yes` | Accept installation, retired-package removal, and Bash integration |
 | `--backup-conflicts` | Back up conflicting Stow targets before replacing them; required with `--yes` when conflicts exist |
 | `--skip-bash` | Link the Bash overlay without editing `.bashrc` |
-| `--gaming` | Also install Steam, Input Remapper, and WowUp-CF and configure their integration |
+| `--gaming` | Also install Steam and WowUp-CF and configure Steam links |
 | `--include-trials` | Include trial package lists for this run; currently empty on Omarchy |
 | `--skip-skills` | Skip the shared agent skills phase |
 | `--skills-repo-dir PATH` | Select the skills checkout |
@@ -86,7 +86,11 @@ to your app launcher and sets up herdr-core if it is absent. The app then
 self-updates. Bootstrap runs the installer only when no Herdr launcher entry is
 found; `--dry-run` reports the plan without running it.
 
-Cliamp and the Herdr TUI are retired. If installed, bootstrap removes them
+Cliamp, the Herdr TUI, and Input Remapper are retired. Bootstrap stops and
+disables `input-remapper.service` before removing `input-remapper-git`, even
+with `--gaming`. Presets in `~/.config/input-remapper-2/` stay in place.
+The Orbweaver preset and helper are archived in `sunset/input-remapper/`.
+Bootstrap removes installed retired packages
 with `sudo pacman -R --noconfirm ...` after setup approval, retaining
 dependencies and user data. `--dry-run` reports the removal without running it;
 later runs skip removal once the packages are absent. Bootstrap then runs
@@ -126,15 +130,11 @@ plugins on first launch.
 | Zen Browser | `omarchy pkg aur add zen-browser-bin` | Browser, HTTP/HTTPS links, HTML/XHTML files |
 | Steam (gaming) | `omarchy install gaming steam` | `steam://` and `steamlink://` links |
 | Handy | `omarchy pkg aur add handy-bin` | Offline speech-to-text, Omarchy dictation backend |
-| Input Remapper (gaming) | `omarchy pkg aur add input-remapper-git` | Graphical device-specific key remapping |
 | WowUp-CF (gaming) | `omarchy pkg aur add wowup-cf-bin` | WoW addon manager with CurseForge support |
 
 Rows marked *gaming* are installed only on request: add `--gaming` to the
-bootstrap (`./setup/bootstrap-omarchy.sh --gaming`). Without it, Steam, Input
-Remapper, WowUp-CF, the Steam URI handlers, and the `input-remapper.service`
-enablement are skipped entirely; the dry run reports "Gaming setup: skipped".
-Rerun with `--gaming` at any time to add them. Later runs without the flag leave
-installed gaming apps, associations, and the service in place. The AUR
+bootstrap (`./setup/bootstrap-omarchy.sh --gaming`). Without it, bootstrap leaves
+Steam, WowUp-CF, and Steam URI handlers alone. The AUR
 applications require Omarchy's `yay` helper. Steam's Omarchy installer also
 selects the system's 32-bit graphics libraries and launches Steam after a new
 installation. Sign in to Keeper, Steam, and browser services yourself; vaults,
@@ -154,7 +154,7 @@ Classic Era) to the game directory containing its `_retail_`, `_classic_`, or
 are optional in its settings. The Windows CurseForge app is not used.
 
 Its settings, the WoW install, and addons are local state and are not tracked
-in this repository. Pair it with the Orbweaver preset below for MMO keybinds.
+in this repository.
 
 ### Handy dictation
 
@@ -179,39 +179,6 @@ tracks recording state in `$XDG_RUNTIME_DIR` to keep push-to-talk balanced.
 Toggling from Handy's own window or tray can desync it, and `stop` with nothing
 recording does nothing. Choose the speech model in Handy's settings on first
 launch; models and settings are local state.
-
-### Orbweaver key remapping
-
-With `--gaming`, bootstrap installs [Input Remapper](https://github.com/sezanzeb/input-remapper)
-from the AUR and enables `input-remapper.service` at boot. It supports Wayland
-and remaps Linux input events, so no OpenRazer driver or lighting plugin is needed.
-An already enabled, running service is left alone.
-
-Launch **Input Remapper** from the application menu (`input-remapper-gtk`), select
-**Razer Razer Orbweaver Chroma**, and create a preset. Record a keypad button,
-choose its output key or combination, and click **Apply**. Enable the preset's
-autoload option to restore it when the device connects. Select the Orbweaver
-rather than a regular keyboard so the remapping applies only to the keypad.
-Click **Stop** before recording changes to an active mapping.
-
-Presets and autoload preferences remain local in `~/.config/input-remapper-2/`;
-bootstrap does not replace GUI edits or impose a key layout. These are software
-mappings on this Linux installation rather than profiles saved into the keypad.
-Service checks and a recovery command:
-
-```bash
-systemctl status input-remapper.service
-input-remapper-control --command hello
-sudo systemctl stop input-remapper.service
-```
-
-The `omarchy-razer-control` plugin is not installed: it has no Orbweaver-specific
-support and does not provide key remapping.
-
-The optional [Orbweaver MMO preset](https://github.com/pabumake/dotfiles/blob/main/linux/omarchy/input-remapper/README.md) uses thumb-pad
-movement and Shift/Ctrl layers on the main grid. Install and apply it with
-`python3 setup/linux/omarchy/orbweaver-mmo.py --apply` from the repository root. It leaves
-autoload preferences alone; game action bindings must be configured in-game.
 
 ### Desktop associations
 

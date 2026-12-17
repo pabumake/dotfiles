@@ -4,21 +4,9 @@ For the Razer Orbweaver Chroma (`1532:0207`), using the factory inputs confirmed
 on this machine. Input Remapper applies this only to the selected Orbweaver
 device group. Unlisted keys pass through, including Alt, Space, and Tab.
 
-Install Input Remapper through the optional Omarchy gaming setup, then copy
-and optionally apply the preset. Run from the repository root:
-
-```bash
-./setup/bootstrap-omarchy.sh --gaming
-python3 setup/linux/omarchy/orbweaver-mmo.py --dry-run --apply
-python3 setup/linux/omarchy/orbweaver-mmo.py --apply
-```
-
-This creates `~/.config/input-remapper-2/presets/Razer Razer Orbweaver Chroma/Orbweaver MMO.json`.
-It preserves other presets and autoload preferences. Reinstalling backs up a
-changed copy before replacement. GUI changes remain local; copy the edited
-preset back to `linux/omarchy/input-remapper/orbweaver-mmo.json` explicitly to keep them here.
-Bootstrap installs Input Remapper only with `--gaming` and does not copy this
-preset automatically. Omitting `--gaming` on later runs leaves it installed.
+Retired in December 2026. The Omarchy bootstrap removes `input-remapper-git`
+and preserves existing presets under `~/.config/input-remapper-2/`. This folder
+keeps the original preset and its copy helper for reference.
 
 ## Physical layout and emitted keys
 
