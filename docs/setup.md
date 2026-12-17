@@ -51,7 +51,9 @@ Remove the temporary file afterward when it is no longer needed.
 | `--switch-bar-manager` | Reopen the interactive provider selector |
 | `--repo-dir PATH` | Override `~/src/dotfiles` |
 | `--skills-repo-dir PATH` | Select the skills checkout |
-| `--skip-skills` | Skip skill installation and CLI configuration |
+| `--skip-skills` | Skip skill installation (including Impeccable) and CLI configuration |
+| `--obsidian-llm-wiki` | Set up the optional [Obsidian agent wiki](#obsidian-agent-wiki) and agent access to the Obsidian CLI |
+| `--obsidian-vault PATH` | Vault for `--obsidian-llm-wiki`; there is no default, and interactive runs prompt for it |
 | `--deduplicate-hermes-imports` | Back up verified identical Hermes imports so shared copies take precedence |
 | `--help` | Print usage and safety rules |
 
@@ -85,7 +87,15 @@ Additional installation paths have their own controls:
 | ZMK Studio | `scripts/macos/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
 | Herdr app | Official Homebrew `herdr-app` cask in `macos/Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
+| JankyBorders login service | `scripts/macos/borders-service.sh` | Every bootstrap; a healthy service is kept |
+| Trackpad gestures | `scripts/macos/trackpad-gestures.sh` | Every bootstrap; see [Trackpad gesture recovery](#trackpad-gesture-recovery) |
+| Key repeat | `scripts/macos/key-repeat.sh` | Every bootstrap; see [Key repeat](#key-repeat) |
+| Retired tools | `scripts/shared/sunset.sh` | Every bootstrap; asks before it uninstalls |
+| Claude Code and Codex status lines | `scripts/shared/claude-settings.sh`, `scripts/shared/codex-settings.sh` | Every bootstrap; other settings in those files are kept |
+| Code archive link | `~/src/archive/migrate-stale-projects.sh` | Every bootstrap; see [Code archive offload](migrate-stale-projects.html) |
 | Shared agent skills | `scripts/shared/setup-skills.sh` | When a supported agent CLI is detected; bypass with `--skip-skills` |
+| Impeccable design skill | `scripts/shared/setup-impeccable.sh` | After the shared skills; bypass with `--skip-skills` |
+| Obsidian agent wiki | `scripts/shared/setup-obsidian-llm-wiki.sh` | Only with `--obsidian-llm-wiki` |
 
 ### Taps
 
@@ -165,9 +175,12 @@ AeroSpace receives the same item-level treatment: bootstrap trusts only the
 PokeTokenBar comes from the `chattymin/tap` Homebrew tap. Bootstrap trusts only
 the `chattymin/tap/poke-token-bar` cask.
 
-Vorssaint comes from Homebrew's official cask catalog, so it does not need a
-third-party trust entry. The cask requires Apple Silicon and is skipped on
-Intel systems.
+Vorssaint and Mole come from Homebrew's official catalogs, so they need no
+third-party trust entry. The Vorssaint cask requires Apple Silicon and is
+skipped on Intel systems.
+
+`gh-manager` is configuration only. Stow links its package, but bootstrap does
+not install its binary or the GitHub CLI.
 
 ### Optional trial installations
 
@@ -243,12 +256,6 @@ that file, but Vorssaint must import it after the app is installed.
 
 The implementation research and upstream source references are in
 [Vorssaint settings portability](research/vorssaint-settings-portability.md).
-
-Mole comes from Homebrew's official formula catalog, so it does not need a
-third-party tap or trust entry.
-
-`gh-manager` remains config-only. Its Stow package is linked, but the bootstrap
-does not install its binary or GitHub CLI.
 
 ## Agent skills
 
@@ -386,11 +393,12 @@ When the repository moves a stowed path, existing links still point at the old
 one. Before Stow, bootstrap runs `setup/macos/layout-migrations.sh`, which applies
 each migration in `setup/macos/migrations/` above the version this Mac has
 recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
-version 0). Migration 0001 relinks the packages that moved into `shared/` and
-`macos/`. Migration 0002 relinks `~/src/archive/migrate-stale-projects.sh` to
-the archive utility, which moved to `scripts/macos/`; the link keeps its
-absolute form. On a Mac, Stow links whole folders, so the Herdr app writes runtime
-files into the checkout; the migration moves those leftovers to the new folder.
+version 0). The current version is in `setup/layout-version`.
+
+| Migration | What it moves |
+| --- | --- |
+| 0001 `platform-layout` | Relinks the packages that moved from the repository root into `shared/` and `macos/`. On a Mac, Stow links whole folders, so the Herdr app had written runtime files into the checkout; the migration moves those leftovers to the new folder too |
+| 0002 `platform-scripts` | Relinks `~/src/archive/migrate-stale-projects.sh` to the archive utility, which moved to `scripts/macos/`. The link keeps its absolute form |
 
 A migration replaces only links that point into this repository's old package
 paths and backs each one up under
@@ -404,14 +412,12 @@ before any change and says what to fix. To run or preview it on its own:
 ```
 
 A checkout older than the recorded version is an error: update the checkout
-instead of downgrading. Quit the Herdr app before the first run after this
-change, so it does not write into the old folder during the move.
+instead of downgrading. On a Mac that has not run migration 0001 yet, quit the
+Herdr app first, so it does not write into the old folder during the move.
+To add a migration, follow the rules in `AGENTS.md`.
 
-The Herdr desktop app rewrites its shipped files and runtime state under
-`~/.config/herdr-app`. Git tracks the personal `settings.json`, `keys.json`,
-`AGENTS.local.md`, Catppuccin Mocha theme, `pabu` layout, and `pabu-*` mods.
-Generated files and runtime state are ignored. Stow links the configuration
-directory; Homebrew installs the application on Apple Silicon Macs.
+The Herdr app writes its own files into `~/.config/herdr-app`; Git tracks only
+the personal ones. See [Herdr desktop app](terminal.html#herdr-desktop-app).
 
 The bootstrap inventories targets before running `stow --restow`. Correct links
 into this repository are treated as managed. Every run performs a complete
@@ -480,6 +486,7 @@ After the first installation:
 1. Open a new shell.
 2. Run `y`, navigate to another directory, and quit with `q` to adopt that directory in the shell.
 3. Start Herdr and verify `Command + /` opens help and `Command + ,` opens settings.
+   Hold `j` in a Herdr terminal and verify it repeats.
 4. Select the `pabu` layout for system notifications and set the agent list to
    **Grouped by space**. These choices are local runtime state. See the
    [native Herdr shortcuts](terminal.html#herdr-desktop-app).
@@ -492,6 +499,7 @@ After the first installation:
 10. Arrange menu-bar icons around the selected provider with `Command (⌘) + drag`.
 11. For Thaw, grant Accessibility and enable **Launch at login** in its settings.
 12. Start Neovim once so LazyVim can install its pinned plugins.
+13. Log out and back in so every app uses the new key repeat speed.
 
 On a fresh setup, bootstrap imports the selected provider's tracked baseline
 only when no preferences exist. Later runs preserve live settings. Switching,
@@ -555,30 +563,6 @@ brew untap mediosz/tap
 
 Only untap `mediosz/tap` when no other installed cask uses it. A later bootstrap
 will reinstall SwipeAeroSpace because gestures are part of every managed setup.
-
-## Troubleshooting
-
-- **Homebrew:** rerun the official installer or complete the Command Line Tools prompt.
-- **Repository:** resolve local changes or divergence manually, then rerun; never reset merely for the bootstrap.
-- **Packages:** rerun `brew bundle check --verbose --file="$HOME/src/dotfiles/macos/Brewfile"`. An available update can make this check fail even when bootstrap's install-only mode needs no new packages.
-- **Trials:** inspect `brew bundle list --all --file="$HOME/src/dotfiles/macos/Brewfile.trials"`; add `--include-trials` to install them through bootstrap.
-- **Stow:** inspect the printed targets and the timestamped conflict manifest.
-- **JankyBorders:** run `./scripts/macos/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
-- **Trackpad gestures:** run `./scripts/macos/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
-- **Key repeat:** run `./scripts/macos/key-repeat.sh status`; log out and back in after a change, and quit and reopen Herdr after a press-and-hold change.
-- **Menu-bar manager:** use `--switch-bar-manager` to change providers; backups are recorded before removal.
-- **Application validation:** run the commands in the [AeroSpace](aerospace.md) or [terminal](terminal.md) guides.
-
-## Enable GitHub Pages
-
-The repository is configured as a Jekyll site in `/docs`. After pushing:
-
-1. Open the repository on GitHub.
-2. Go to **Settings → Pages**.
-3. Select **Deploy from a branch**.
-4. Select `main` and `/docs`, then save.
-
-The resulting site is <https://pabumake.github.io/dotfiles/>.
 
 ## Obsidian agent wiki
 
@@ -693,3 +677,27 @@ not change socket permissions, install a CLI, or enable all Unix sockets.
 
 References: [Codex permission profiles](https://learn.chatgpt.com/docs/permissions)
 and [Claude socket settings](https://code.claude.com/docs/en/settings-reference#sandbox-network-allowunixsockets).
+
+## Troubleshooting
+
+- **Homebrew:** rerun the official installer or complete the Command Line Tools prompt.
+- **Repository:** resolve local changes or divergence manually, then rerun; never reset merely for the bootstrap.
+- **Packages:** rerun `brew bundle check --verbose --file="$HOME/src/dotfiles/macos/Brewfile"`. An available update can make this check fail even when bootstrap's install-only mode needs no new packages.
+- **Trials:** inspect `brew bundle list --all --file="$HOME/src/dotfiles/macos/Brewfile.trials"`; add `--include-trials` to install them through bootstrap.
+- **Stow:** inspect the printed targets and the timestamped conflict manifest.
+- **JankyBorders:** run `./scripts/macos/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
+- **Trackpad gestures:** run `./scripts/macos/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
+- **Key repeat:** run `./scripts/macos/key-repeat.sh status`; log out and back in after a change, and quit and reopen Herdr after a press-and-hold change.
+- **Menu-bar manager:** use `--switch-bar-manager` to change providers; backups are recorded before removal.
+- **Application validation:** run the commands in the [AeroSpace](aerospace.md) or [terminal](terminal.md) guides.
+
+## Enable GitHub Pages
+
+The repository is configured as a Jekyll site in `/docs`. After pushing:
+
+1. Open the repository on GitHub.
+2. Go to **Settings → Pages**.
+3. Select **Deploy from a branch**.
+4. Select `main` and `/docs`, then save.
+
+The resulting site is <https://pabumake.github.io/dotfiles/>.

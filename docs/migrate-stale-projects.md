@@ -106,7 +106,7 @@ leaves the source untouched.
 ## Failure recovery
 
 If transfer or verification fails, the source remains unchanged. Inspect the
-run-specific directory below `/Volumes/datastore0/project-archive/.incoming`.
+run-specific directory below `TARGET_ROOT/.incoming`.
 Do not rename or merge it manually. Remove it only after deciding that the
 failed transfer is no longer needed, then run `plan` again.
 

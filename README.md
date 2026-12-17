@@ -12,60 +12,49 @@ which link into `$HOME`:
 | `shared/` | Cross-platform Stow packages |
 | `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
 | `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, and the Input Remapper preset |
-| `setup/`, `scripts/` | Bootstraps, layout migrations, and helpers, in the same `shared/`, `macos/`, and `linux/omarchy/` folders |
-| `tests/` | Tests for both platforms, in the same folders |
-| `docs/`, `archived/`, `sunset/`, `wallpapers/` | Guides, retired and legacy files, wallpapers |
+| `setup/` | The two bootstrap entry points, and per-platform bootstraps and layout migrations |
+| `scripts/` | Helpers: `scripts/shared/` for both platforms, `scripts/macos/` for macOS |
+| `tests/` | Tests for both platforms, in `shared/`, `macos/`, and `linux/omarchy/` |
+| `sunset/`, `archived/` | Stow folders of retired tools, and legacy files no bootstrap installs |
+| `docs/`, `wallpapers/` | Guides and the GitHub Pages site, and wallpapers with their generation prompts |
 
 Another Linux distribution gets its own `linux/<distribution>/` folder beside
 `omarchy/`, and Windows a top-level `windows/` folder. When a change moves,
 renames, or removes a stowed path, a versioned layout migration relinks
-existing machines; see [Setup](docs/setup.md#layout-migrations) and
+existing machines; see [macOS](docs/setup.md#layout-migrations) and
 [Omarchy](docs/omarchy.md#layout-migrations).
 
 ## Packages
 
 | Stow package | Platform | Purpose |
 | --- | --- | --- |
-| `macos/aerospace` | macOS | Omachy-inspired tiling and workspace management |
-| `macos/borders` | macOS | Supervised Catppuccin Mocha focused-window highlighting |
-| `shared/herdr-app` | macOS, Omarchy | Herdr desktop app: settings, native shortcuts, theme, layout, mods, and agent notes |
-| `macos/zsh` | macOS | Shell configuration and aliases |
-| `shared/nvim` | Both | Neovim configuration |
+| `shared/herdr-app` | Both | Herdr desktop app: settings, shortcuts, theme, layout, mods, and agent notes |
+| `shared/nvim` | Both | Neovim (LazyVim) configuration |
 | `shared/starship` | Both | Shell prompt |
-| `shared/yazi` | Both | Terminal file management with rich previews |
-| `shared/gh-manager` | Both | GitHub Manager configuration; binary installed separately |
-| `shared/claude` | macOS, Omarchy | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/shared/claude-settings.sh` |
-| `shared/codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/shared/codex-settings.sh` |
-| `linux/omarchy/omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
-| `linux/omarchy/omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugin list |
-| `linux/omarchy/plugins/pabu.hold-to-quit` | Omarchy | The shell plugin behind Super+Q; each folder in `linux/omarchy/plugins/` links into `~/.config/omarchy/plugins/<id>/` |
+| `shared/yazi` | Both | Terminal file manager with rich previews |
+| `shared/gh-manager` | Both | GitHub Manager configuration; the binary is installed separately |
+| `shared/claude` | Both | Claude Code status line (Hack Nerd Font icons); `scripts/shared/claude-settings.sh` adds its `statusLine` entry to `~/.claude/settings.json` |
+| `shared/codex` | Both | Codex status line that matches the Claude one; `scripts/shared/codex-settings.sh` turns on `tui_extensions_statusline`, registers the `pabu-statusline` MCP server, and selects it |
+| `macos/aerospace` | macOS | Omachy-inspired tiling and workspaces |
+| `macos/borders` | macOS | Catppuccin Mocha outline on the focused window, run as a login service |
+| `macos/zsh` | macOS | Shell configuration and aliases |
+| `linux/omarchy/omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy's defaults |
+| `linux/omarchy/omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, dock, and shell plugin list |
 | `linux/omarchy/omarchy-handy` | Omarchy | Handy dictation adapters and startup configuration |
+| `linux/omarchy/plugins/pabu.hold-to-quit` | Omarchy | Shell plugin behind hold-to-quit Super+Q; each folder in `plugins/` links into `~/.config/omarchy/plugins/<id>/` |
 
-The bootstraps select the packages for their platform. The legacy
-`archived/bash/.bashrc` is not installed by either bootstrap. Menu-bar preferences and the optional
-Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
-`ghostty`, and `herdr` (TUI) stow packages are retired on all platforms, moved
-under `sunset/`, and no longer installed by either bootstrap. Both bootstraps
-run `scripts/shared/sunset.sh`, which removes their stale Stow links and, on
-macOS, their Homebrew packages; the Omarchy bootstrap removes the pacman
-packages itself. The
-Herdr desktop app is installed through the official Homebrew `herdr-app` cask
-on Apple Silicon Macs and its official installer on Omarchy. The Omarchy
-bootstrap still installs the Ghostty application, with Omarchy's own config, so
-menus and TUI launchers have a terminal for `xdg-terminal-exec`.
-See `archived/README.md` for the full list.
+Each bootstrap selects the packages for its platform. Menu-bar preferences,
+key repeat, trackpad gestures, and the optional Input Remapper preset use
+helpers instead of Stow.
 
-On macOS, bootstrap offers [Hidden Bar](https://github.com/dwarvesf/hidden),
-[Thaw](https://github.com/thaw-app/Thaw), or no menu-bar manager. The choice is
-remembered locally and can be changed safely with `--switch-bar-manager`. Thaw is
-the default on supported macOS versions unless another choice is selected.
-Provider preferences have tracked first-run baselines and guarded backup helpers;
-other applications' icon positions remain device-specific macOS state.
-
-[SwipeAeroSpace](https://github.com/MediosZ/SwipeAeroSpace) provides universal
-three-finger horizontal workspace navigation. The native three-finger-up
-Mission Control gesture and SwipeAeroSpace's workspace overview are disabled,
-so vertical swipes do not display an overlay.
+The Herdr desktop app is the terminal on both platforms. It comes from the
+official Homebrew `herdr-app` cask on Apple Silicon Macs and from its official
+installer on Omarchy. The Herdr TUI, the managed Ghostty config, and Cliamp are
+retired: their Stow folders are in `sunset/`, and both bootstraps run
+`scripts/shared/sunset.sh` to remove their old links (and, on macOS, their
+Homebrew packages). Omarchy still installs the Ghostty app with Omarchy's own
+config, because its menus need a terminal for `xdg-terminal-exec`. See
+[archived/README.md](archived/README.md).
 
 ## Quick start
 
@@ -77,14 +66,11 @@ Bootstrap a new Mac or update an existing checkout with the same command:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/pabumake/dotfiles/main/setup/bootstrap.sh)"
 ```
 
-The bootstrap always prints its plan. By default it installs only missing
-packages, fast-forwards only clean Git checkouts, and asks before backing up any
-existing config that conflicts with Stow. Package upgrades require `--upgrade`.
-It requires macOS 15.6 or newer and is the macOS installation and update entry point.
-JankyBorders is registered as a per-user Homebrew service so it starts at login
-and automatically recovers if its process exits.
-Bootstrap also installs the native ZMK Studio app for keyboard configuration.
-For a standalone install, run `./scripts/macos/install-zmk-studio.sh`.
+The bootstrap prints its plan first. It installs only missing packages,
+fast-forwards only clean Git checkouts, and asks before it backs up a config
+that conflicts with Stow. Package upgrades need `--upgrade`. It requires macOS
+15.6 or newer. To read the script before you run it, see
+[Inspect before running](docs/setup.md#inspect-before-running).
 
 From an existing checkout, preview or apply without updating the repository:
 
@@ -94,30 +80,19 @@ cd ~/src/dotfiles
 ./setup/bootstrap.sh --no-repo-update
 ```
 
-Both bootstraps remove an installed Cliamp on the next run. To try optional
-macOS apps, including Kagi's Orion browser, run from the checkout:
+Besides Homebrew packages and Stow links, the macOS bootstrap:
 
-```bash
-./setup/bootstrap.sh --include-trials
-```
+- registers JankyBorders as a Homebrew login service that restarts itself;
+- installs the ZMK Studio app (`scripts/macos/install-zmk-studio.sh`);
+- installs the menu-bar manager you choose (Hidden Bar, Thaw, or none);
+- sets three-finger swipes for SwipeAeroSpace (`scripts/macos/trackpad-gestures.sh`);
+- sets key repeat to Omarchy's speed and lets held keys repeat in Herdr
+  (`scripts/macos/key-repeat.sh`);
+- links `~/src/archive/migrate-stale-projects.sh` to the
+  [code archive utility](docs/migrate-stale-projects.md).
 
-Trials live in `macos/Brewfile.trials`, separate from the standard `macos/Brewfile`.
-The flag applies to that run only. Later runs without it leave trial apps installed.
-
-When OpenCode or Hermes is installed, the macOS bootstrap also runs the
-[shared skills setup](docs/setup.md#agent-skills). It reuses an existing skills
-checkout or clones `pabumake/skills` to `~/src/skills`.
-It then installs the [Impeccable](https://impeccable.style) design skill once
-and links it for Claude Code (see [Impeccable](docs/setup.md#impeccable-design-skill)).
-
-To inspect the script before running it:
-
-```bash
-bootstrap_file="$(mktemp /tmp/pabu-dotfiles-bootstrap.XXXXXX)"
-curl -fsSL https://raw.githubusercontent.com/pabumake/dotfiles/main/setup/bootstrap.sh -o "$bootstrap_file"
-less "$bootstrap_file"
-/bin/bash "$bootstrap_file"
-```
+Optional apps under evaluation, such as Kagi's Orion browser, are in
+`macos/Brewfile.trials`. Add `--include-trials` to install them on that run.
 
 ### Omarchy
 
@@ -130,34 +105,41 @@ For an existing Omarchy installation, run from this checkout:
 ./setup/bootstrap-omarchy.sh --gaming
 ```
 
-The default setup installs Keeper, Zen, Ghostty, and Handy, and manages the
-dock, keybindings, monitors, and US International keyboard layout. Gaming is
-opt-in on each run. The [Orbweaver MMO preset](linux/omarchy/input-remapper/README.md) is
-copied and applied separately; bootstrap preserves local presets.
+The default setup installs Keeper, Zen, Ghostty, Handy, and the Herdr app. It
+manages the dock, keybindings, hold-to-quit Super+Q, monitors, and the US
+International keyboard layout. Gaming is opt-in on each run. The
+[Orbweaver MMO preset](linux/omarchy/input-remapper/README.md) is copied and
+applied separately. The [Omarchy guide](docs/omarchy.md) covers the rest.
 
-The [Omarchy bootstrap guide](docs/omarchy.md) covers shared terminal configs,
-application defaults, dictation, gaming, desktop editing, Bash integration, and
-backups. Omarchy accepts `--include-trials`, but its trial package lists are
-currently empty; Orion is a macOS trial.
+### Both platforms
+
+When Codex, Claude Code, OpenCode, or Hermes is installed, both bootstraps run
+the [shared skills setup](docs/setup.md#agent-skills). It reuses a skills
+checkout or clones `pabumake/skills` to `~/src/skills`. On macOS it then
+installs the [Impeccable](docs/setup.md#impeccable-design-skill) design skill
+once for all agents. `--skip-skills` skips the whole phase.
+
+Add `--obsidian-llm-wiki --obsidian-vault /path/to/vault` to either bootstrap
+to set up the optional agent-maintained Obsidian vault; see
+[Obsidian agent wiki](docs/setup.md#obsidian-agent-wiki).
 
 ## Documentation
 
 - [Documentation home](https://pabumake.github.io/dotfiles/)
-- [Bootstrap, updates, and Stow usage](https://pabumake.github.io/dotfiles/setup.html)
+- [macOS bootstrap, updates, and Stow](https://pabumake.github.io/dotfiles/setup.html)
+- [Omarchy bootstrap, desktop overlay, and Bash](https://pabumake.github.io/dotfiles/omarchy.html)
 - [AeroSpace workflow and keybindings](https://pabumake.github.io/dotfiles/aerospace.html)
-- [Ghostty and Herdr keybindings](https://pabumake.github.io/dotfiles/terminal.html)
-- [Complete dotfiles shortcut overview](https://pabumake.github.io/dotfiles/assets/dotfiles-shortcuts-overview.png)
-- Visual shortcut cards: [AeroSpace windows](https://pabumake.github.io/dotfiles/assets/aerospace-windows-shortcuts.png),
-  [AeroSpace workspaces](https://pabumake.github.io/dotfiles/assets/aerospace-workspaces-shortcuts.png),
-  [Herdr terminal](https://pabumake.github.io/dotfiles/assets/herdr-terminal-shortcuts.png), and
-  [Yazi file manager](https://pabumake.github.io/dotfiles/assets/yazi-shortcuts.png)
-- [Shortcut-card SVG template and regeneration](docs/assets/shortcut-cards/README.md)
+- [Herdr desktop app and Yazi](https://pabumake.github.io/dotfiles/terminal.html)
 - [Menu-bar icon management](https://pabumake.github.io/dotfiles/menubar.html)
 - [Code archive offload](https://pabumake.github.io/dotfiles/migrate-stale-projects.html)
+- Shortcut cards: [overview](https://pabumake.github.io/dotfiles/assets/dotfiles-shortcuts-overview.png),
+  [AeroSpace windows](https://pabumake.github.io/dotfiles/assets/aerospace-windows-shortcuts.png),
+  [AeroSpace workspaces](https://pabumake.github.io/dotfiles/assets/aerospace-workspaces-shortcuts.png), and
+  [Yazi](https://pabumake.github.io/dotfiles/assets/yazi-shortcuts.png);
+  see [how to regenerate them](docs/assets/shortcut-cards/README.md)
 
-The longer guides live in `/docs` so this README stays useful as a quick entry
-point. Configure GitHub Pages to publish from `main` and `/docs` as described
-in the [setup guide](docs/setup.md#enable-github-pages).
+The guides live in `docs/`, which GitHub Pages publishes; see
+[Enable GitHub Pages](docs/setup.md#enable-github-pages).
 
 ## Validation
 
@@ -167,13 +149,9 @@ Run every test from the repository root:
 python3 -B -m unittest discover -s tests -t .
 ```
 
-Tests live in `tests/shared/`, `tests/macos/`, and `tests/linux/omarchy/`; see
-[tests/README.md](tests/README.md). They use temporary directories and stubbed
-package managers. GNU Stow is required for the Stow and layout migration
-tests, and the MIME association test requires `xdg-mime`. The archive utility
-test runs only on macOS with zsh and Homebrew's rsync. Missing tools cause
-those tests to be skipped. The tests do not install applications or change
-live desktop preferences.
+Tests use temporary home folders and stubbed package managers. They do not
+install applications or change live settings. Tests that need a missing tool
+are skipped. See [tests/README.md](tests/README.md).
 
 ## Thanks
 
@@ -216,9 +194,3 @@ inspiration here:
 
 The Neovim lockfile contains the complete pinned plugin list; those projects and
 their contributors are appreciated as well.
-
-Obsidian skills are part of the default agent catalog. Add
-`--obsidian-llm-wiki` to either bootstrap to initialize an optional agent-maintained
-vault, with `--obsidian-vault PATH` to select its location. See
-[Obsidian agent wiki setup](docs/setup.md#obsidian-agent-wiki) for preview,
-repeat-run behavior, and preservation of local instructions and learned history.

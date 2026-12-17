@@ -23,7 +23,7 @@ can have any folder name.
 |---|---|---|---|
 | `sunset/cliamp/` | 2026-08 | `mole` (macOS) | `scripts/macos/sunset-packages.sh` uninstalls the `cliamp` formula and the `bjarneo/cliamp` tap; Omarchy removes the `cliamp` package |
 | `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`shared/herdr-app/`) | `scripts/shared/sunset.sh` removes the stale `~/.config/herdr/config.toml` link; `scripts/macos/sunset-packages.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
-| `sunset/ghostty/` | 2026-12 | Omarchy's own terminal default | `scripts/shared/sunset.sh` removes the stale `~/.config/ghostty/config.ghostty` link; `scripts/macos/sunset-packages.sh` uninstalls the `ghostty` cask; Omarchy keeps the Ghostty app with its own config |
+| `sunset/ghostty/` | 2026-12 | Herdr desktop app; Omarchy's own Ghostty config | `scripts/shared/sunset.sh` removes the stale `~/.config/ghostty/config.ghostty` link; `scripts/macos/sunset-packages.sh` uninstalls the `ghostty` cask; Omarchy keeps the Ghostty app with its own config |
 
 The Herdr desktop app (`shared/herdr-app/`) is installed through the official Homebrew
 `herdr-app` cask on Apple Silicon Macs and from

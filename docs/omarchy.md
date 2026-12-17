@@ -29,15 +29,30 @@ For unattended setup, explicitly allow replacements of conflicting configs:
 | `--skip-bash` | Link the Bash overlay without editing `.bashrc` |
 | `--gaming` | Also install Steam, Input Remapper, and WowUp-CF and configure their integration |
 | `--include-trials` | Include trial package lists for this run; currently empty on Omarchy |
+| `--skip-skills` | Skip the shared agent skills phase |
+| `--skills-repo-dir PATH` | Select the skills checkout |
+| `--no-repo-update` | Use the current skills checkout without fetching |
+| `--obsidian-llm-wiki` | Set up the optional Obsidian agent wiki; requires `--obsidian-vault` |
+| `--obsidian-vault PATH` | Absolute vault path for the wiki; there is no default |
 | `--help` | List all options |
 
 Package changes can still require a sudo password. Unlike the macOS bootstrap,
-this entry point does not update the checkout or provide an upgrade flag.
+this entry point does not update the dotfiles checkout or provide an upgrade
+flag. `--no-repo-update` applies only to the skills checkout.
+
+## Agent skills and the Obsidian wiki
+
+When Codex, Claude Code, OpenCode, or Hermes is installed, bootstrap runs
+`scripts/shared/setup-skills.sh`, as on macOS. With `--obsidian-llm-wiki` it
+also runs `scripts/shared/setup-obsidian-llm-wiki.sh` on the given vault. The
+Impeccable design skill and the Obsidian CLI socket helper are macOS only. See
+[Agent skills](setup.html#agent-skills) and
+[Obsidian agent wiki](setup.html#obsidian-agent-wiki).
 
 ## Shared configuration and packages
 
-The Claude Code and Codex status lines match macOS: bootstrap installs Hack Nerd
-Font, then applies `scripts/shared/claude-settings.sh` and, when Codex is installed,
+The Claude Code and Codex status lines match macOS: bootstrap installs the Hack
+Nerd Font, then runs `scripts/shared/claude-settings.sh` and
 `scripts/shared/codex-settings.sh`. Both keep the other settings in those files.
 
 Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `herdr-app`, `claude`,
@@ -52,9 +67,9 @@ rejected rather than redirected unexpectedly.
 
 Missing terminal dependencies are installed using `omarchy pkg add`: Git, Stow,
 Starship, eza, Yazi, Neovim, ripgrep, fd, fzf, lazygit, FFmpeg, 7zip,
-jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, JetBrains
-Mono Nerd Font, and Ghostty. Node.js and npm are added only if `node` is absent from PATH,
-preserving an available mise runtime.
+jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, the JetBrains
+Mono and Hack Nerd Fonts, and Ghostty. Node.js and npm are added only if `node`
+is absent from PATH, so an available mise runtime is kept.
 Packages already installed are not explicitly upgraded. If package mirrors
 are stale, complete the normal Omarchy system update before retrying.
 
@@ -78,8 +93,10 @@ removal. To run it on its own:
 bash scripts/shared/sunset.sh --dry-run
 bash scripts/shared/sunset.sh
 ```
- Their Stow folders live
-under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI.
+
+Their Stow folders live under `sunset/` in the repository. The desktop Herdr
+app replaces the Herdr TUI; its shortcuts and tracked files are in
+[Herdr desktop app](terminal.html#herdr-desktop-app).
 The desktop overlay binds `SUPER + RETURN` to `herdr-app`. Herdr has no
 `-e <command>` mode, so Omarchy menus and TUI launchers still need a terminal
 emulator for `xdg-terminal-exec`. Bootstrap installs Ghostty, Omarchy's default
@@ -230,6 +247,11 @@ DP-2/DP-3 rules with backups.
 The same monitor layout applies on every Omarchy machine. Other outputs use the
 preferred-mode, automatic-position fallback at scale 1.25.
 
+The input overlay sets US International on every managed Omarchy machine.
+Quotes act as dead keys; type `"` followed by `a`, `o`, or `u` for umlauts.
+The input-language widget remains available for switching layouts. Edit the
+tracked `input.lua` to change the managed layout.
+
 ### Hold to quit
 
 Super+Q closes the focused window only after you hold it, like Vorssaint's
@@ -250,10 +272,7 @@ Hyprland passes it the focused window's address at the press, from
 which is safer than closing at once. After you edit the plugin's QML, run
 `omarchy-restart-shell`: the running shell keeps the old version loaded.
 
-The input overlay sets US International on every managed Omarchy machine.
-Quotes act as dead keys; type `"` followed by `a`, `o`, or `u` for umlauts.
-The input-language widget remains available for switching layouts. Edit the
-tracked `input.lua` to change the managed layout.
+### Desktop commands
 
 Run these commands from the repository root:
 

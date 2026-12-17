@@ -11,7 +11,7 @@ The folders mirror the platform layout of `setup/` and `scripts/`:
 | Folder | Covers |
 | --- | --- |
 | `tests/shared/` | Code that runs on both platforms, and tests that cover both: layout migrations, the sunset step, skills, Impeccable, and the Obsidian wiki |
-| `tests/macos/` | The macOS bootstrap's package phases, the Obsidian socket helper, and the archive utility |
+| `tests/macos/` | The macOS bootstrap's package phases, key repeat, the Obsidian socket helper, and the archive utility |
 | `tests/linux/omarchy/` | The Omarchy bootstrap and desktop integration |
 
 `tests/__init__.py` gives each test the repository root (`REPO`) and makes

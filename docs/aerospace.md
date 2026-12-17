@@ -5,7 +5,6 @@ title: AeroSpace
 
 # AeroSpace workflow and keybinding cheat sheet
 
-
 The AeroSpace config uses numbered workspaces, Omarchy-compatible arrow-key
 navigation, optional Vim-style aliases, and fixed 8px gaps. A supervised
 JankyBorders service provides focused-window highlighting. AeroSpace does not
@@ -64,7 +63,7 @@ restore.
 | `Option (⌥) + Shift (⇧) + Space` | Toggle floating/tiling |
 | `Option (⌥) + F` | Toggle native macOS fullscreen |
 | `Option (⌥) + Q` | Close the focused window |
-| `Option (⌥) + Enter (↩)` | Open Ghostty and start or attach Herdr |
+| `Option (⌥) + Enter (↩)` | Open the Herdr app, or bring it to the front |
 | `Command (⌘) + H` | Disabled to prevent accidental application hiding |
 | `Command (⌘) + Option (⌥) + H` | Disabled to prevent hiding other applications |
 
@@ -183,7 +182,7 @@ repository:
 ```bash
 cd ~/src/dotfiles
 ./scripts/macos/borders-service.sh disable
-stow --delete --target="$HOME" borders
+stow --delete --dir="$HOME/src/dotfiles/macos" --target="$HOME" borders
 ```
 
 To prepare a complete repository rollback, check out the checkpoint, which
