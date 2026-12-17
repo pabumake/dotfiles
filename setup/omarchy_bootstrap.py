@@ -10,9 +10,17 @@ import subprocess
 import sys
 import tempfile
 
+import layout_migrations
+
 
 REPO = Path(__file__).resolve().parent.parent
-PACKAGES = ("nvim", "starship", "yazi", "gh-manager", "omarchy-bash", "omarchy-desktop", "omarchy-handy", "herdr-app", "claude", "codex")
+# Stow packages by the folder that holds them. Stow takes one --dir per run, so
+# each folder is stowed separately; package names stay unique across folders.
+STOW_DIRS = {
+    "shared": ("nvim", "starship", "yazi", "gh-manager", "herdr-app", "claude", "codex"),
+    "linux/omarchy": ("omarchy-bash", "omarchy-desktop", "omarchy-hold-to-quit", "omarchy-handy"),
+}
+PACKAGES = tuple(f"{folder}/{name}" for folder, names in STOW_DIRS.items() for name in names)
 DEPENDENCIES = (
     "git", "stow", "starship", "eza", "yazi", "neovim", "ripgrep",
     "fd", "fzf", "lazygit", "ffmpeg", "7zip", "jq", "poppler",
@@ -93,14 +101,21 @@ def exists(path):
 def ignore_patterns(repo):
     # A repository-root .stow-local-ignore is not inherited by its packages.
     # Pass these patterns explicitly to Stow and use the same ones for planning.
-    rules = []
-    for line in (repo / ".stow-local-ignore").read_text().splitlines():
-        line = re.split(r"(?<!\\)#", line, maxsplit=1)[0].strip()
-        if line:
-            if line.startswith("^/"):
-                line = "^" + line[2:]
-            rules.append(r"(^|/)(?:" + line + r")($|/)")
-    return rules
+    return layout_migrations.stow_ignore_rules(repo)
+
+
+def stow_commands(repo, home, packages=PACKAGES, *options):
+    """One Stow command per folder that holds the given packages."""
+    groups = {}
+    for package in packages:
+        folder, _, name = package.rpartition("/")
+        groups.setdefault(folder, []).append(name)
+    names = [name for group in groups.values() for name in group]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise RuntimeError("Stow package names must be unique across folders: " + " ".join(duplicates))
+    return [["stow", "--no-folding", "--restow", f"--dir={repo / folder}", f"--target={home}",
+             *options, *group] for folder, group in groups.items()]
 
 
 def managed_files(repo, packages=PACKAGES):
@@ -188,7 +203,10 @@ def main():
     from omarchy_desktop import Desktop
     desktop = Desktop(REPO, home)
     desktop.preflight(live=not args.dry_run)
-    conflicts = conflicts_for(REPO, home)
+    print("Layout migrations:")
+    migration_plans = layout_migrations.preview(REPO, home)
+    relinked = set().union(*(plan.relinked_paths() for plan in migration_plans))
+    conflicts = [path for path in conflicts_for(REPO, home) if path not in relinked]
     bash_text = None if args.skip_bash else bash_content(home, omarchy)
     dependencies = list(DEPENDENCIES)
     aur_packages = list(AUR_PACKAGES)
@@ -286,14 +304,17 @@ def main():
             raise RuntimeError("Conflicts require --backup-conflicts; nothing changed.")
     if not args.yes and not confirm("Apply this Omarchy setup?"):
         raise RuntimeError("Setup declined; nothing changed.")
+    # Move links into the current layout before anything else, so a failed
+    # migration stops the run before packages or links change.
+    layout_migrations.migrate(REPO, home, yes=args.yes)
     if missing:
         run("omarchy", "pkg", "add", *missing)
     for command in applications:
         run(*command)
     for command in removals:
         run(*command)
-    run("bash", "-n", REPO / "omarchy-bash/.config/pabu-dotfiles/bash.sh")
-    run("bash", "-n", REPO / "omarchy-handy/.local/bin/omarchy-dictation-handy")
+    run("bash", "-n", REPO / "linux/omarchy/omarchy-bash/.config/pabu-dotfiles/bash.sh")
+    run("bash", "-n", REPO / "linux/omarchy/omarchy-handy/.local/bin/omarchy-dictation-handy")
 
     backup = None
 
@@ -328,18 +349,19 @@ def main():
             raise RuntimeError("Desktop default verification failed; see the printed preference backups.")
 
     moved = []
-    stow = ["stow", "--no-folding", "--restow", f"--dir={REPO}", f"--target={home}",
-            *(f"--ignore={pattern}" for pattern in ignore_patterns(REPO)), *PACKAGES]
+    stows = stow_commands(REPO, home, PACKAGES, *(f"--ignore={pattern}" for pattern in ignore_patterns(REPO)))
     try:
         for path in conflicts:
             moved.append((path, backup_path(path, move=True)))
-        run(*stow, "--simulate", "--verbose=1")
+        for stow in stows:
+            run(*stow, "--simulate", "--verbose=1")
     except BaseException:
         for original, saved in reversed(moved):
             shutil.move(str(saved), str(original))
         raise
     # A real Stow failure may leave some links: retain backups for manual recovery.
-    run(*stow)
+    for stow in stows:
+        run(*stow)
     if bash_text is not None:
         bashrc = home / ".bashrc"
         if bashrc.exists():
@@ -356,7 +378,8 @@ def main():
     desktop.apply(backup_path)
     if dictation_change:
         run("omarchy-dictation-use", "handy")
-    run(*stow, "--simulate")
+    for stow in stows:
+        run(*stow, "--simulate")
     run(*claude_command)
     run(*codex_command)
     if not args.skip_skills:

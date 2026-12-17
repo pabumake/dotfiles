@@ -11,11 +11,15 @@ import tempfile
 
 REPO = Path(__file__).resolve().parent.parent
 RELATIVE = Path('.config/pabu-dotfiles/omarchy')
+PACKAGE = 'linux/omarchy/omarchy-desktop'
+# Stow packages that desktop apply links: the overlay and the local plugins.
+PACKAGES = (PACKAGE, 'linux/omarchy/omarchy-hold-to-quit')
 DOCK_FILES = ('dock-settings.json', 'dock-pinned.json')
-# Shell plugins kept in this repository. Stow links them into
+# Shell plugins kept in this repository, one Stow package each under
+# linux/omarchy/omarchy-<name>. Stow links them into
 # ~/.config/omarchy/plugins; they are services, so they need no bar placement,
 # but Omarchy leaves a new third-party plugin disabled until it is enabled.
-LOCAL_PLUGINS = ('pabu.hold-to-quit',)
+LOCAL_PLUGINS = {'pabu.hold-to-quit': 'linux/omarchy/omarchy-hold-to-quit'}
 BEGIN = '-- BEGIN pabu-dotfiles omarchy'
 END = '-- END pabu-dotfiles omarchy'
 PINS_BEGIN = '-- air.workspaces: BEGIN auto-generated workspace pins'
@@ -126,7 +130,7 @@ class Desktop:
     def __init__(self, repo=REPO, home=None):
         self.repo = repo
         self.home = home or Path.home()
-        self.source = repo / 'omarchy-desktop' / RELATIVE
+        self.source = repo / PACKAGE / RELATIVE
         self.omarchy = Path(os.environ.get('OMARCHY_PATH', '/usr/share/omarchy'))
         self.edits = []
 
@@ -179,8 +183,8 @@ class Desktop:
             if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
                 raise RuntimeError(f'Invalid bar layout: {section}')
         self.plugin_plans = [self.plan_plugin(plugin) for plugin in self.plugins]
-        for plugin_id in LOCAL_PLUGINS:
-            manifest = read_json(self.repo / 'omarchy-desktop/.config/omarchy/plugins' / plugin_id / 'manifest.json')
+        for plugin_id, package in LOCAL_PLUGINS.items():
+            manifest = read_json(self.repo / package / '.config/omarchy/plugins' / plugin_id / 'manifest.json')
             if manifest.get('id') != plugin_id:
                 raise RuntimeError(f'Unexpected local plugin identity: {plugin_id}')
         self.local_enable = list(LOCAL_PLUGINS)
@@ -323,7 +327,11 @@ def main():
         desktop.preflight(live=not args.dry_run)
         if not args.dry_run and any(plan['build'] for plan in desktop.plugin_plans) and not shutil.which('cargo'):
             raise RuntimeError('Cargo is required. Run setup/bootstrap-omarchy.sh to install build dependencies.')
-        conflicts = bootstrap.conflicts_for(REPO, desktop.home, packages=('omarchy-desktop',))
+        import layout_migrations
+        if layout_migrations.pending(REPO, desktop.home):
+            raise RuntimeError('This machine has pending layout migrations. Run setup/bootstrap-omarchy.sh '
+                               '(or python3 setup/layout_migrations.py) first.')
+        conflicts = bootstrap.conflicts_for(REPO, desktop.home, packages=PACKAGES)
         for path in conflicts:
             print(f'Conflict (backup required): {path}')
         if args.dry_run:
@@ -336,18 +344,20 @@ def main():
             return
         backup = Backups(desktop.home)
         moved = []
-        stow = ['stow', '--no-folding', '--restow', f'--dir={REPO}', f'--target={desktop.home}', 'omarchy-desktop']
+        stows = bootstrap.stow_commands(REPO, desktop.home, PACKAGES)
         try:
             for path in conflicts:
                 backup(path, move=True)
                 destination = backup.directory / path.relative_to(desktop.home)
                 moved.append((path, destination))
-            command(*stow, '--simulate')
+            for stow in stows:
+                command(*stow, '--simulate')
         except BaseException:
             for path, saved in reversed(moved):
                 shutil.move(str(saved), str(path))
             raise
-        command(*stow)
+        for stow in stows:
+            command(*stow)
         desktop.apply(backup)
     except (RuntimeError, OSError, ValueError, subprocess.CalledProcessError) as error:
         detail = getattr(error, 'stderr', '') or ''

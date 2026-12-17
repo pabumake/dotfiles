@@ -23,7 +23,7 @@ def main():
     if os.geteuid() == 0:
         parser.error("Run as your desktop user; only device access uses pkexec.")
     config = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "input-remapper-2"
-    source = REPO / "input-remapper/orbweaver-mmo.json"
+    source = REPO / "linux/omarchy/input-remapper/orbweaver-mmo.json"
     target = config / "presets" / DEVICE / f"{PRESET}.json"
     data = json.loads(source.read_text())
     if not isinstance(data, list) or not data:

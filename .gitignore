@@ -49,23 +49,28 @@ __pycache__/
 
 # Herdr writes its shipped files and runtime state into the stowed directory.
 # Keep only personal configuration, layouts, themes, and mods in Git.
-/herdr-app/.config/herdr-app/*
-!/herdr-app/.config/herdr-app/AGENTS.local.md
-!/herdr-app/.config/herdr-app/keys.json
-!/herdr-app/.config/herdr-app/settings.json
-!/herdr-app/.config/herdr-app/layouts/
-/herdr-app/.config/herdr-app/layouts/*
-!/herdr-app/.config/herdr-app/layouts/pabu.json
-!/herdr-app/.config/herdr-app/layouts/pabu.svg
-!/herdr-app/.config/herdr-app/themes/
-/herdr-app/.config/herdr-app/themes/*
-!/herdr-app/.config/herdr-app/themes/catppuccin-mocha.json
-!/herdr-app/.config/herdr-app/mods/
-/herdr-app/.config/herdr-app/mods/*
-!/herdr-app/.config/herdr-app/mods/pabu-*/
-/herdr-app/.config/herdr-app/mods/pabu-*/gpui-kit.d.ts
-/herdr-app/.config/herdr-app/mods/pabu-*/herdr.d.ts
-/herdr-app/.config/herdr-app/mods/pabu-*/jsconfig.json
+/shared/herdr-app/.config/herdr-app/*
+!/shared/herdr-app/.config/herdr-app/AGENTS.local.md
+!/shared/herdr-app/.config/herdr-app/keys.json
+!/shared/herdr-app/.config/herdr-app/settings.json
+!/shared/herdr-app/.config/herdr-app/layouts/
+/shared/herdr-app/.config/herdr-app/layouts/*
+!/shared/herdr-app/.config/herdr-app/layouts/pabu.json
+!/shared/herdr-app/.config/herdr-app/layouts/pabu.svg
+!/shared/herdr-app/.config/herdr-app/themes/
+/shared/herdr-app/.config/herdr-app/themes/*
+!/shared/herdr-app/.config/herdr-app/themes/catppuccin-mocha.json
+!/shared/herdr-app/.config/herdr-app/mods/
+/shared/herdr-app/.config/herdr-app/mods/*
+!/shared/herdr-app/.config/herdr-app/mods/pabu-*/
+/shared/herdr-app/.config/herdr-app/mods/pabu-*/gpui-kit.d.ts
+/shared/herdr-app/.config/herdr-app/mods/pabu-*/herdr.d.ts
+/shared/herdr-app/.config/herdr-app/mods/pabu-*/jsconfig.json
+
+# Layout 0 path of the same files. A Mac whose ~/.config/herdr-app is a folded
+# link keeps writing here until layout migration 0001 moves the leftovers to
+# shared/herdr-app; ignore them so the checkout stays clean meanwhile.
+/herdr-app/
 
 # Git worktrees for branch work
 /.worktree/

@@ -19,7 +19,8 @@ class DesktopTests(unittest.TestCase):
         self.home = self.base / 'home'
         self.repo = self.base / 'repo'
         self.home.mkdir()
-        shutil.copytree(desktop.REPO / 'omarchy-desktop', self.repo / 'omarchy-desktop')
+        for package in desktop.PACKAGES:
+            shutil.copytree(desktop.REPO / package, self.repo / package)
         self.config = self.home / '.config/omarchy'
         self.config.mkdir(parents=True)
         self.hypr = self.home / '.config/hypr'

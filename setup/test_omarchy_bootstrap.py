@@ -166,7 +166,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(hypr.read_text().startswith("-- personal bindings\n"))
         self.assertEqual(hypr.read_text().count("-- BEGIN pabu-dotfiles omarchy"), 1)
-        self.assertEqual(config.resolve(), bootstrap.REPO / "starship/.config/starship.toml")
+        self.assertEqual(config.resolve(), bootstrap.REPO / "shared/starship/.config/starship.toml")
         self.assertTrue((self.home / ".bashrc").read_text().startswith(self.original))
         self.assertEqual((self.home / ".bashrc").read_text().count(bootstrap.SOURCE_LINE), 1)
         backups = list((self.home / ".local/state/pabu-dotfiles/backups").iterdir())
@@ -468,7 +468,7 @@ class BootstrapTests(unittest.TestCase):
         self.command("yazi", 'for argument in "$@"; do case "$argument" in '
                      '--cwd-file=*) printf "%s" "$YAZI_DESTINATION" > "${argument#--cwd-file=}" ;; '
                      'esac; done; exit 7')
-        overlay = bootstrap.REPO / "omarchy-bash/.config/pabu-dotfiles/bash.sh"
+        overlay = bootstrap.REPO / "linux/omarchy/omarchy-bash/.config/pabu-dotfiles/bash.sh"
         result = subprocess.run(["bash", "--noprofile", "--norc", "-ic",
                                  'source "$1"; y; result=$?; printf "%s\\n%s\\n" "$result" "$PWD"',
                                  "bash", str(overlay)], env=self.env, text=True, capture_output=True)
@@ -476,7 +476,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines(), ["7", str(destination)])
 
     def test_bash_overlay_is_inactive_for_noninteractive_shells(self):
-        overlay = bootstrap.REPO / "omarchy-bash/.config/pabu-dotfiles/bash.sh"
+        overlay = bootstrap.REPO / "linux/omarchy/omarchy-bash/.config/pabu-dotfiles/bash.sh"
         result = subprocess.run(["bash", "--noprofile", "--norc", "-c",
                                  'source "$1"; ! declare -F y; ! alias cls 2>/dev/null',
                                  "bash", str(overlay)], env=self.env, text=True, capture_output=True)

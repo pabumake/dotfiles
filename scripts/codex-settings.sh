@@ -1,5 +1,5 @@
 #!/bin/bash
-# Enable the custom Codex status line from codex/.codex/statusline.py.
+# Enable the custom Codex status line from shared/codex/.codex/statusline.py.
 # config.toml also holds machine state that Codex writes itself (trusted hook
 # hashes, model notices, projects), so it is edited in place, never stowed.
 

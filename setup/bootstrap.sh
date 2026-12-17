@@ -9,11 +9,16 @@ DEFAULT_REPO_DIR="${HOME}/src/dotfiles"
 FORMULAE=(git rsync stow starship eza borders yazi mole ffmpeg-full sevenzip jq poppler zoxide resvg imagemagick-full neovim ripgrep fd fzf lazygit tree-sitter node)
 CASKS=(aerospace swipeaerospace poke-token-bar font-ibm-plex-mono font-jetbrains-mono-nerd-font font-symbols-only-nerd-font)
 REPLACED_CASKS=(caffeine flameshot caskhub)
-VORSSAINT_SETTINGS_RELATIVE="vorssaint/settings.plist"
+VORSSAINT_SETTINGS_RELATIVE="macos/vorssaint/settings.plist"
 if [ "$(uname -m)" = "arm64" ]; then
   CASKS+=(herdr-app vorssaint)
 fi
-STOW_PACKAGES=(aerospace borders herdr-app nvim starship yazi zsh gh-manager claude codex)
+# Stow packages by the folder that holds them. Stow takes one --dir per run, so
+# each folder is stowed separately; package names stay unique across folders.
+SHARED_STOW_PACKAGES=(herdr-app nvim starship yazi gh-manager claude codex)
+MACOS_STOW_PACKAGES=(aerospace borders zsh)
+BREWFILE_RELATIVE="macos/Brewfile"
+TRIALS_BREWFILE_RELATIVE="macos/Brewfile.trials"
 TRUSTED_FORMULAE=(felixkratz/formulae/borders)
 TRUSTED_CASKS=(mediosz/tap/swipeaerospace nikitabobko/tap/aerospace chattymin/tap/poke-token-bar)
 
@@ -48,7 +53,7 @@ Options:
   --dry-run             Show planned actions without changing anything
   --yes                 Accept ordinary prompts after printing the plan
   --upgrade             Upgrade declared packages after installing missing ones
-  --include-trials      Also install optional packages from Brewfile.trials
+  --include-trials      Also install optional packages from macos/Brewfile.trials
   --no-repo-update      Use the current checkout without fetching or pulling
   --backup-conflicts    Approve conflict backups when combined with --yes
   --trust-third-party   Approve required third-party Homebrew trust
@@ -219,7 +224,7 @@ print_declared_packages() {
   for item in "${CASKS[@]}"; do printf ' %s' "${item}"; done
   printf '\n'
   if [ "${INCLUDE_TRIALS}" -eq 1 ]; then
-    note "Optional trial packages from Brewfile.trials would also be installed."
+    note "Optional trial packages from macos/Brewfile.trials would also be installed."
   fi
   note "Menu-bar manager: selected separately (Hidden Bar, Thaw, or None)."
 }
@@ -383,9 +388,9 @@ if [ "${LOCAL_PASS}" -eq 0 ]; then
   fi
 fi
 
-[ -f "${REPO_DIR}/Brewfile" ] || die "Brewfile not found in ${REPO_DIR}"
+[ -f "${REPO_DIR}/${BREWFILE_RELATIVE}" ] || die "${BREWFILE_RELATIVE} not found in ${REPO_DIR}"
 if [ "${INCLUDE_TRIALS}" -eq 1 ]; then
-  [ -f "${REPO_DIR}/Brewfile.trials" ] || die "Brewfile.trials not found in ${REPO_DIR}"
+  [ -f "${REPO_DIR}/${TRIALS_BREWFILE_RELATIVE}" ] || die "${TRIALS_BREWFILE_RELATIVE} not found in ${REPO_DIR}"
 fi
 
 print_package_status() {
@@ -505,7 +510,7 @@ prepare_third_party_trust() {
 }
 
 heading "Homebrew package plan"
-note "Brewfile: ${REPO_DIR}/Brewfile"
+note "Brewfile: ${REPO_DIR}/${BREWFILE_RELATIVE}"
 print_package_status
 if [ "${UPGRADE}" -eq 1 ]; then
   note "Upgrade mode: declared packages will be upgraded after missing packages are installed."
@@ -531,14 +536,14 @@ apply_brewfile() {
   fi
 }
 
-apply_brewfile "${REPO_DIR}/Brewfile"
+apply_brewfile "${REPO_DIR}/${BREWFILE_RELATIVE}"
 heading "Optional trial packages"
 if [ "${INCLUDE_TRIALS}" -eq 1 ]; then
-  note "Trial Brewfile: ${REPO_DIR}/Brewfile.trials"
-  brew bundle list --all --file="${REPO_DIR}/Brewfile.trials" || die "Could not list trial packages"
-  apply_brewfile "${REPO_DIR}/Brewfile.trials"
+  note "Trial Brewfile: ${REPO_DIR}/${TRIALS_BREWFILE_RELATIVE}"
+  brew bundle list --all --file="${REPO_DIR}/${TRIALS_BREWFILE_RELATIVE}" || die "Could not list trial packages"
+  apply_brewfile "${REPO_DIR}/${TRIALS_BREWFILE_RELATIVE}"
 else
-  note "Skipped. Use --include-trials to install packages from Brewfile.trials."
+  note "Skipped. Use --include-trials to install packages from macos/Brewfile.trials."
 fi
 
 cleanup_retired_packages() {
@@ -745,7 +750,7 @@ provider_helper() {
 }
 
 provider_baseline() {
-  printf '%s/%s/preferences.plist\n' "${REPO_DIR}" "$1"
+  printf '%s/macos/%s/preferences.plist\n' "${REPO_DIR}" "$1"
 }
 
 provider_running() {
@@ -954,6 +959,9 @@ add_conflict() {
   CONFLICTS+=("${candidate}")
 }
 
+# Links the layout migration would replace; a dry run does not list them as conflicts.
+MIGRATION_RELINKS=$'\n'
+
 inspect_leaf_target() {
   local package_root="$1"
   local source_leaf="$2"
@@ -973,6 +981,7 @@ inspect_leaf_target() {
     target_cursor="${target_cursor}/${component}"
 
     if [ -L "${target_cursor}" ]; then
+      case "${MIGRATION_RELINKS}" in *$'\n'"${target_cursor}"$'\n'*) return ;; esac
       resolved_source="$(resolve_path "${source_cursor}")"
       resolved_target="$(resolve_path "${target_cursor}")"
       if [ -z "${resolved_target}" ] || [ "${resolved_target}" != "${resolved_source}" ]; then
@@ -1000,13 +1009,19 @@ collect_conflicts() {
   local leaf
   CONFLICTS=()
 
-  for package in "${STOW_PACKAGES[@]}"; do
+  for package in "${SHARED_STOW_PACKAGES[@]/#/shared/}" "${MACOS_STOW_PACKAGES[@]/#/macos/}"; do
     package_root="${REPO_DIR}/${package}"
     [ -d "${package_root}" ] || die "Missing Stow package: ${package}"
     while IFS= read -r leaf; do
       inspect_leaf_target "${package_root}" "${leaf}"
     done < <(find "${package_root}" \( -type f -o -type l \) -print)
   done
+}
+
+# stow_all OPTIONS...: run Stow once per package folder.
+stow_all() {
+  stow "$@" --dir="${REPO_DIR}/shared" --target="${HOME}" "${SHARED_STOW_PACKAGES[@]}" && \
+    stow "$@" --dir="${REPO_DIR}/macos" --target="${HOME}" "${MACOS_STOW_PACKAGES[@]}"
 }
 
 backup_conflicts_now() {
@@ -1051,8 +1066,27 @@ restore_conflicts() {
   done
 }
 
+# BEGIN layout and Stow phase (tests run this section on its own)
+heading "Layout migrations"
+# Move links that point into old package folders before Stow sees them.
+LAYOUT_ARGS=(--repo-dir "${REPO_DIR}")
+[ "${DRY_RUN}" -eq 0 ] || LAYOUT_ARGS+=(--dry-run)
+[ "${ASSUME_YES}" -eq 0 ] || LAYOUT_ARGS+=(--yes)
+LAYOUT_PLAN="$(mktemp "${TMPDIR:-/tmp}/pabu-layout-plan.XXXXXX")" || die "Could not create a temporary file"
+if [ "${DRY_RUN}" -eq 1 ]; then
+  LAYOUT_ARGS+=(--plan-out "${LAYOUT_PLAN}")
+fi
+if ! /bin/bash "${REPO_DIR}/setup/layout-migrations.sh" "${LAYOUT_ARGS[@]}"; then
+  rm -f "${LAYOUT_PLAN}"
+  die "Layout migration did not complete; nothing after it ran."
+fi
+while IFS= read -r relink_path; do
+  MIGRATION_RELINKS="${MIGRATION_RELINKS}${relink_path}"$'\n'
+done < "${LAYOUT_PLAN}"
+rm -f "${LAYOUT_PLAN}"
+
 heading "Stow plan"
-printf '    Packages:'; for package_name in "${STOW_PACKAGES[@]}"; do printf ' %s' "${package_name}"; done; printf '\n'
+printf '    Packages:'; for package_name in "${SHARED_STOW_PACKAGES[@]/#/shared/}" "${MACOS_STOW_PACKAGES[@]/#/macos/}"; do printf ' %s' "${package_name}"; done; printf '\n'
 note "Target: ${HOME}"
 # Claude Code and Codex keep sessions and state in ~/.claude and ~/.codex: they
 # must be real directories so Stow links only the status line scripts instead of
@@ -1079,14 +1113,18 @@ if [ "${#CONFLICTS[@]}" -gt 0 ]; then
 fi
 
 if [ "${DRY_RUN}" -eq 1 ]; then
-  stow --simulate --restow --verbose=2 --dir="${REPO_DIR}" --target="${HOME}" "${STOW_PACKAGES[@]}" 2>&1 || true
+  if [ "${MIGRATION_RELINKS}" != $'\n' ]; then
+    note "Dry run: Stow reports the links above that the layout migration relinks first."
+  fi
+  stow_all --simulate --restow --verbose=2 2>&1 || true
 else
-  if ! stow --simulate --restow --verbose=2 --dir="${REPO_DIR}" --target="${HOME}" "${STOW_PACKAGES[@]}"; then
+  if ! stow_all --simulate --restow --verbose=2; then
     restore_conflicts
     die "Stow simulation failed; moved conflicts were restored."
   fi
-  stow --restow --dir="${REPO_DIR}" --target="${HOME}" "${STOW_PACKAGES[@]}" || die "Stow failed; any conflict backup remains at ${CONFLICT_BACKUP_DIR:-not created}"
+  stow_all --restow || die "Stow failed; any conflict backup remains at ${CONFLICT_BACKUP_DIR:-not created}"
 fi
+# END layout and Stow phase
 
 configure_archive_migration_link() {
   local source="${REPO_DIR}/scripts/migrate-stale-projects.sh"
@@ -1191,15 +1229,15 @@ if [ "${DRY_RUN}" -eq 1 ]; then
   note "Dry run: would verify the selected menu-bar manager and its preferences."
   note "Dry run complete; no validation requiring installed or linked files was run."
 else
-  /bin/zsh -n "${REPO_DIR}/zsh/.zshrc" || die "Zsh config validation failed"
-  /bin/bash -n "${REPO_DIR}/borders/.config/borders/bordersrc" || die "JankyBorders config validation failed"
+  /bin/zsh -n "${REPO_DIR}/macos/zsh/.zshrc" || die "Zsh config validation failed"
+  /bin/bash -n "${REPO_DIR}/macos/borders/.config/borders/bordersrc" || die "JankyBorders config validation failed"
   /bin/bash -n "${REPO_DIR}/scripts/borders-service.sh" || die "JankyBorders service helper validation failed"
-  /bin/bash -n "${REPO_DIR}/aerospace/.config/aerospace/start-swipeaerospace.sh" || die "SwipeAeroSpace startup helper validation failed"
+  /bin/bash -n "${REPO_DIR}/macos/aerospace/.config/aerospace/start-swipeaerospace.sh" || die "SwipeAeroSpace startup helper validation failed"
   /bin/bash -n "${REPO_DIR}/scripts/trackpad-gestures.sh" || die "Trackpad gesture helper validation failed"
   /bin/zsh -n "${REPO_DIR}/scripts/migrate-stale-projects.sh" || die "Code archive utility validation failed"
-  /bin/bash -n "${REPO_DIR}/claude/.claude/statusline.sh" || die "Claude Code status line validation failed"
+  /bin/bash -n "${REPO_DIR}/shared/claude/.claude/statusline.sh" || die "Claude Code status line validation failed"
   "${REPO_DIR}/scripts/claude-settings.sh" status || die "Claude Code settings validation failed"
-  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "${REPO_DIR}/codex/.codex/statusline.py" \
+  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "${REPO_DIR}/shared/codex/.codex/statusline.py" \
     || die "Codex status line validation failed"
   if command -v codex >/dev/null 2>&1; then
     "${REPO_DIR}/scripts/codex-settings.sh" status || die "Codex status line settings validation failed"
@@ -1207,7 +1245,7 @@ else
 
   command -v yazi >/dev/null 2>&1 || die "Yazi executable was not found"
   command -v ya >/dev/null 2>&1 || die "Yazi CLI executable was not found"
-  YAZI_CONFIG_HOME="${REPO_DIR}/yazi/.config/yazi" yazi --version >/dev/null || die "Yazi executable validation failed"
+  YAZI_CONFIG_HOME="${REPO_DIR}/shared/yazi/.config/yazi" yazi --version >/dev/null || die "Yazi executable validation failed"
   case "${MENU_BAR_MANAGER}" in
     hiddenbar)
       [ -d "/Applications/Hidden Bar.app" ] || die "Hidden Bar application was not found"
@@ -1222,9 +1260,9 @@ else
   esac
 
   if command -v jq >/dev/null 2>&1; then
-    jq empty "${REPO_DIR}/herdr-app/.config/herdr-app/settings.json" \
+    jq empty "${REPO_DIR}/shared/herdr-app/.config/herdr-app/settings.json" \
       || die "herdr-app settings.json is not valid JSON"
-    jq empty "${REPO_DIR}/herdr-app/.config/herdr-app/keys.json" \
+    jq empty "${REPO_DIR}/shared/herdr-app/.config/herdr-app/keys.json" \
       || die "herdr-app keys.json is not valid JSON"
   fi
   for errfile in "${HOME}/.config/herdr-app/"*.error; do

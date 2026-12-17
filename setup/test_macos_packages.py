@@ -19,8 +19,9 @@ class MacOSPackageTests(unittest.TestCase):
         self.base = Path(self.temp.name)
         self.repo = self.base / "repo with spaces"
         self.repo.mkdir()
+        (self.repo / "macos").mkdir()
         for name in ("Brewfile", "Brewfile.trials"):
-            shutil.copy2(REPO / name, self.repo / name)
+            shutil.copy2(REPO / "macos" / name, self.repo / "macos" / name)
         scripts_src = REPO / "scripts"
         scripts_dst = self.repo / "scripts"
         scripts_dst.mkdir()
@@ -129,7 +130,7 @@ from pathlib import Path
                                      expected)
 
     def test_default_run_does_not_read_or_install_trials(self):
-        (self.repo / "Brewfile.trials").unlink()
+        (self.repo / "macos/Brewfile.trials").unlink()
         self.invoke()
         self.assertFalse(any("Brewfile.trials" in " ".join(cmd) for cmd in self.commands()))
         self.assertFalse((self.base / "orion").exists())
@@ -141,16 +142,16 @@ from pathlib import Path
         self.invoke()
         installs = [cmd for cmd in self.commands() if cmd[:2] == ["bundle", "install"]]
         self.assertEqual(installs, [["bundle", "install", "--no-upgrade",
-                                     f"--file={self.repo}/Brewfile.trials"]])
+                                     f"--file={self.repo}/macos/Brewfile.trials"]])
 
     def test_upgrade_includes_trials_only_with_flag(self):
         self.invoke("--upgrade")
         upgrades = [cmd[-1] for cmd in self.commands() if cmd[:2] == ["bundle", "upgrade"]]
-        self.assertEqual(upgrades, [f"--file={self.repo}/Brewfile"])
+        self.assertEqual(upgrades, [f"--file={self.repo}/macos/Brewfile"])
         self.log.unlink()
         self.invoke("--upgrade", "--include-trials")
         upgrades = [cmd[-1] for cmd in self.commands() if cmd[:2] == ["bundle", "upgrade"]]
-        self.assertEqual(upgrades, [f"--file={self.repo}/Brewfile", f"--file={self.repo}/Brewfile.trials"])
+        self.assertEqual(upgrades, [f"--file={self.repo}/macos/Brewfile", f"--file={self.repo}/macos/Brewfile.trials"])
 
     def test_dry_run_plans_trials_and_removal_without_mutations(self):
         for name in ("cliamp", "tap"):
@@ -191,7 +192,7 @@ from pathlib import Path
         self.assertNotIn(["untap", "bjarneo/cliamp"], self.commands())
 
     def test_missing_trial_manifest_fails_before_package_changes(self):
-        (self.repo / "Brewfile.trials").unlink()
+        (self.repo / "macos/Brewfile.trials").unlink()
         self.invoke("--include-trials", success=False)
         self.assertEqual(self.commands(), [["shellenv"]])
 
