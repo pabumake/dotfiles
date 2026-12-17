@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 
-SPEC = importlib.util.spec_from_file_location("bootstrap", Path(__file__).with_name("omarchy_bootstrap.py"))
+SPEC = importlib.util.spec_from_file_location("bootstrap", Path(__file__).parent / "linux/omarchy/omarchy_bootstrap.py")
 bootstrap = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bootstrap)
 
@@ -108,7 +108,7 @@ class BootstrapTests(unittest.TestCase):
                        "import runpy, sys; sys.platform = 'linux'; "
                        "directory = sys.argv.pop(1); sys.path.insert(0, directory); "
                        "runpy.run_path(directory + '/omarchy_bootstrap.py', run_name='__main__')",
-                       str(bootstrap.REPO / "setup")]
+                       str(bootstrap.REPO / "setup/linux/omarchy")]
         return subprocess.run([*command, *args],
                               env=self.env, text=True, capture_output=True)
 

@@ -2,7 +2,7 @@
 # Layout 1: move Stow packages into shared/ and macos/.
 set -u
 LAYOUT_LABEL=0001
-# shellcheck source=setup/migrations/macos/lib.sh
+# shellcheck source=setup/macos/migrations/lib.sh
 . "$(cd "$(dirname "$0")" && pwd -P)/lib.sh"
 
 layout_parse_args "$@"

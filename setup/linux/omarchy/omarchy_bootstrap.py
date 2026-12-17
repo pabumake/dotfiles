@@ -13,7 +13,7 @@ import tempfile
 import layout_migrations
 
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[3]
 # Stow packages by the folder that holds them. Stow takes one --dir per run, so
 # each folder is stowed separately; package names stay unique across folders.
 STOW_DIRS = {

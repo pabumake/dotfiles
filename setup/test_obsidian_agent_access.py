@@ -8,7 +8,9 @@ import tomllib
 import unittest
 from unittest.mock import patch
 
-import obsidian_agent_access as access
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent / "macos"))
+import obsidian_agent_access as access  # noqa: E402
 
 
 class AgentAccessTests(unittest.TestCase):

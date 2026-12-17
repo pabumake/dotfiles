@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[3]
 RELATIVE = Path('.config/pabu-dotfiles/omarchy')
 PACKAGE = 'linux/omarchy/omarchy-desktop'
 PLUGINS = 'linux/omarchy/plugins'
@@ -331,7 +331,7 @@ def main():
         import layout_migrations
         if layout_migrations.pending(REPO, desktop.home):
             raise RuntimeError('This machine has pending layout migrations. Run setup/bootstrap-omarchy.sh '
-                               '(or python3 setup/layout_migrations.py) first.')
+                               '(or python3 setup/linux/omarchy/layout_migrations.py) first.')
         conflicts = bootstrap.conflicts_for(REPO, desktop.home, packages=PACKAGES)
         for path in conflicts:
             print(f'Conflict (backup required): {path}')

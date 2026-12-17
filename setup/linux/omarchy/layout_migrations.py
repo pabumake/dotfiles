@@ -4,7 +4,7 @@
 The repository declares its layout version in setup/layout-version. A machine
 records the version it has applied in
 ${XDG_STATE_HOME:-~/.local/state}/pabu-dotfiles/layout-version; a missing file
-means version 0. Each migration in setup/migrations/omarchy/NNNN-name.py moves
+means version 0. Each migration in setup/linux/omarchy/migrations/NNNN-name.py moves
 this machine from version NNNN-1 to NNNN.
 
 A migration declares moves of package paths inside the repository. This module
@@ -21,9 +21,11 @@ import sys
 import tempfile
 
 
-SETUP = Path(__file__).resolve().parent
-REPO = SETUP.parent
-MIGRATIONS = SETUP / 'migrations' / 'omarchy'
+REPO = Path(__file__).resolve().parents[3]
+# Repository-relative: the layout version both platforms share, and this
+# platform's migrations.
+VERSION_FILE = 'setup/layout-version'
+MIGRATIONS = 'setup/linux/omarchy/migrations'
 NAME = re.compile(r'(\d{4})-[a-z0-9-]+\.py')
 
 
@@ -298,9 +300,9 @@ def read_version(path, what):
 
 
 def repo_version(repo):
-    version = read_version(repo / 'setup/layout-version', 'The repository layout version')
+    version = read_version(repo / VERSION_FILE, 'The repository layout version')
     if version is None:
-        raise MigrationError(f'Missing {repo / "setup/layout-version"}.')
+        raise MigrationError(f'Missing {repo / VERSION_FILE}.')
     return version
 
 
@@ -325,7 +327,7 @@ def load(path):
 
 def pending(repo, home, directory=None):
     """Return [(version, path)] for the migrations this machine still needs."""
-    directory = directory or repo / 'setup/migrations/omarchy'
+    directory = directory or repo / MIGRATIONS
     target, current = repo_version(repo), machine_version(home)
     if current > target:
         raise MigrationError(f'This machine is at layout version {current}, but the checkout is at '

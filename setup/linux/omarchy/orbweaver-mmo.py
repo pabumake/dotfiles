@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[3]
 DEVICE = "Razer Razer Orbweaver Chroma"
 PRESET = "Orbweaver MMO"
 

@@ -4,11 +4,11 @@
 # The repository declares its layout version in setup/layout-version. This
 # machine records the version it has applied in
 # ${XDG_STATE_HOME:-~/.local/state}/pabu-dotfiles/layout-version; a missing file
-# means version 0. setup/migrations/macos/NNNN-name.sh moves a machine from
+# means version 0. setup/macos/migrations/NNNN-name.sh moves a machine from
 # version NNNN-1 to NNNN. The version is written only after a migration succeeds.
 set -u
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd -P)"
+REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd -P)"
 DRY_RUN=0
 ASSUME_YES=0
 PLAN_OUT=""
@@ -65,11 +65,11 @@ SCRIPTS=()
 version=$((CURRENT + 1))
 while [ "${version}" -le "${TARGET}" ]; do
   matches=()
-  for candidate in "${REPO_DIR}/setup/migrations/macos/$(printf '%04d' "${version}")"-*.sh; do
+  for candidate in "${REPO_DIR}/setup/macos/migrations/$(printf '%04d' "${version}")"-*.sh; do
     [ -f "${candidate}" ] && matches+=("${candidate}")
   done
   [ "${#matches[@]}" -eq 1 ] || \
-    die "Expected one migration for layout version ${version} in setup/migrations/macos, found ${#matches[@]}."
+    die "Expected one migration for layout version ${version} in setup/macos/migrations, found ${#matches[@]}."
   SCRIPTS+=("${matches[0]}")
   version=$((version + 1))
 done

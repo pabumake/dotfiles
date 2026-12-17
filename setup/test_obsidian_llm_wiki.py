@@ -158,8 +158,8 @@ class WikiSetupTests(unittest.TestCase):
     def test_template_upgrade_updates_only_unchanged_managed_files(self):
         fixture = self.root / "setup"
         fixture.mkdir()
-        shutil.copy(REPO / "setup/obsidian_llm_wiki.py", fixture)
-        shutil.copytree(REPO / "setup/obsidian-llm-wiki", fixture / "obsidian-llm-wiki")
+        shutil.copy(REPO / "setup/shared/obsidian_llm_wiki.py", fixture)
+        shutil.copytree(REPO / "setup/shared/obsidian-llm-wiki", fixture / "obsidian-llm-wiki")
         script = fixture / "obsidian_llm_wiki.py"
         def apply():
             return subprocess.run(["python3", "-B", str(script), "--vault", str(self.vault), "--yes"],

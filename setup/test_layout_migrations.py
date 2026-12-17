@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'linux/omarchy'))
 import layout_migrations  # noqa: E402
 
 
@@ -192,15 +192,15 @@ class OmarchyLayoutTests(LayoutFixture, unittest.TestCase):
         self.assertTrue((self.home / self.sample).is_symlink())
 
     def migrate(self, *args):
-        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/layout_migrations.py'), *args],
+        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/linux/omarchy/layout_migrations.py'), *args],
                               env=self.env, text=True, capture_output=True)
 
     def run_migration_script(self, *args):
-        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/migrations/omarchy/0001-platform-layout.py'),
+        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/linux/omarchy/migrations/0001-platform-layout.py'),
                                *args], env=self.env, text=True, capture_output=True)
 
     def stow_conflicts(self):
-        spec = __import__('importlib.util').util.spec_from_file_location('fixture_bootstrap', REPO / 'setup/omarchy_bootstrap.py')
+        spec = __import__('importlib.util').util.spec_from_file_location('fixture_bootstrap', REPO / 'setup/linux/omarchy/omarchy_bootstrap.py')
         bootstrap = __import__('importlib.util').util.module_from_spec(spec)
         spec.loader.exec_module(bootstrap)
         ignores = [f'--ignore={rule}' for rule in bootstrap.ignore_patterns(self.repo)]
@@ -252,11 +252,11 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
             leftover.write_bytes(kept)
 
     def migrate(self, *args):
-        return subprocess.run(['bash', str(self.repo / 'setup/layout-migrations.sh'), *args],
+        return subprocess.run(['bash', str(self.repo / 'setup/macos/layout-migrations.sh'), *args],
                               env=self.env, text=True, capture_output=True)
 
     def run_migration_script(self, *args):
-        return subprocess.run(['bash', str(self.repo / 'setup/migrations/macos/0001-platform-layout.sh'), *args],
+        return subprocess.run(['bash', str(self.repo / 'setup/macos/migrations/0001-platform-layout.sh'), *args],
                               env=self.env, text=True, capture_output=True)
 
     def stow_conflicts(self):
@@ -288,7 +288,7 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
 
     def test_bootstrap_dry_run_then_apply_with_stubbed_macos(self):
         """Run the macOS bootstrap's layout and Stow phase on its own."""
-        text = (self.repo / 'setup/bootstrap.sh').read_text()
+        text = (self.repo / 'setup/macos/bootstrap.sh').read_text()
         prelude = text.partition('\nfind_brew() {')[0]
         phase = text.partition('# BEGIN layout and Stow phase')
         functions = phase[0][phase[0].index('\nresolve_path() {'):]
@@ -325,7 +325,7 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
 
 class StowGroupingTests(unittest.TestCase):
     def test_one_stow_run_per_folder_and_unique_names(self):
-        spec = __import__('importlib.util').util.spec_from_file_location('grouping_bootstrap', REPO / 'setup/omarchy_bootstrap.py')
+        spec = __import__('importlib.util').util.spec_from_file_location('grouping_bootstrap', REPO / 'setup/linux/omarchy/omarchy_bootstrap.py')
         bootstrap = __import__('importlib.util').util.module_from_spec(spec)
         spec.loader.exec_module(bootstrap)
         commands = bootstrap.stow_commands(Path('/repo'), Path('/home'))

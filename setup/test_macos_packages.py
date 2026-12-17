@@ -28,7 +28,7 @@ class MacOSPackageTests(unittest.TestCase):
         shutil.copy2(scripts_src / "sunset.sh", scripts_dst / "sunset.sh")
         (scripts_dst / "sunset.sh").chmod(0o755)
         # Run the actual package phases, stopping before app helpers and services.
-        source, boundary, _ = (REPO / "setup/bootstrap.sh").read_text().partition("\ncleanup_retired_packages\n")
+        source, boundary, _ = (REPO / "setup/macos/bootstrap.sh").read_text().partition("\ncleanup_retired_packages\n")
         self.assertTrue(boundary, "Missing package-phase boundary")
         self.script = self.base / "bootstrap-packages.sh"
         self.script.write_text(source + boundary)
