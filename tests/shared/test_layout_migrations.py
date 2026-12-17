@@ -13,11 +13,10 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'linux/omarchy'))
+from tests import REPO, import_path
+import_path('setup/linux/omarchy')
 import layout_migrations  # noqa: E402
 
-
-REPO = Path(__file__).resolve().parent.parent
 SHARED = ('nvim', 'starship', 'yazi', 'gh-manager', 'claude', 'codex', 'herdr-app')
 HOLD = '.config/omarchy/plugins/pabu.hold-to-quit'
 # (path at layout 1, path at layout 0)
@@ -51,7 +50,7 @@ class LayoutFixture:
         self.home = self.base / 'home'
         self.home.mkdir()
         shutil.copytree(REPO, self.repo, symlinks=True, ignore=shutil.ignore_patterns(
-            '.git', '.worktree', 'wallpapers', 'docs', '__pycache__'))
+            '.git', '.worktree', 'wallpapers', 'docs', 'tests', '__pycache__'))
         self.env = {**os.environ, 'HOME': str(self.home), 'XDG_STATE_HOME': str(self.home / '.local/state'),
                     'PYTHONDONTWRITEBYTECODE': '1'}
         self.env.pop('XDG_CONFIG_HOME', None)

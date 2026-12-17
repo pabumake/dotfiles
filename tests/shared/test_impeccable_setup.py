@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-REPO = Path(__file__).resolve().parents[1]
+from tests import REPO
 
 # Writes the copy a real `impeccable install --providers=...` would write.
 FAKE_NPX = '''#!/bin/bash

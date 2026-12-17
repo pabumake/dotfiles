@@ -11,8 +11,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests import REPO, import_path
 
-SPEC = importlib.util.spec_from_file_location("bootstrap", Path(__file__).parent / "linux/omarchy/omarchy_bootstrap.py")
+import_path("setup/linux/omarchy")
+
+
+SPEC = importlib.util.spec_from_file_location("bootstrap", REPO / "setup/linux/omarchy/omarchy_bootstrap.py")
 bootstrap = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bootstrap)
 

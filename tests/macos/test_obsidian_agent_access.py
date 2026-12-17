@@ -8,8 +8,8 @@ import tomllib
 import unittest
 from unittest.mock import patch
 
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent / "macos"))
+from tests import import_path
+import_path("setup/macos")
 import obsidian_agent_access as access  # noqa: E402
 
 

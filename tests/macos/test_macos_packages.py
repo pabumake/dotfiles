@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 
-REPO = Path(__file__).resolve().parent.parent
+from tests import REPO
 
 
 class MacOSPackageTests(unittest.TestCase):

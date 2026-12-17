@@ -12,7 +12,7 @@ import tempfile
 import unittest
 
 
-REPO = Path(__file__).resolve().parent.parent
+from tests import REPO
 HERDR = '.config/herdr/config.toml'
 GHOSTTY = '.config/ghostty/config.ghostty'
 

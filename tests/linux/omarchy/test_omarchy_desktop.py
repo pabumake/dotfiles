@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent / "linux/omarchy"))
+from tests import import_path
+import_path("setup/linux/omarchy")
 import omarchy_desktop as desktop  # noqa: E402
 
 
