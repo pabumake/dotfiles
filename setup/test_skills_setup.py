@@ -37,7 +37,7 @@ printf '%s\\n' "$@" > "$HOME/installer-args"
 ''')
 
     def run_phase(self, *args):
-        return subprocess.run(["/bin/bash", str(REPO / "scripts/setup-skills.sh"), *args],
+        return subprocess.run(["/bin/bash", str(REPO / "scripts/shared/setup-skills.sh"), *args],
                               env=self.env, text=True, capture_output=True)
 
     def test_dry_run_uses_existing_checkout_without_mutation(self):

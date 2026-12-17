@@ -297,18 +297,18 @@ def main():
         print("Planned: " + shlex.join(command))
     for path in conflicts:
         print(f"Conflict (backup required): {path}")
-    skills_command = ["bash", str(REPO / "scripts/setup-skills.sh")]
+    skills_command = ["bash", str(REPO / "scripts/shared/setup-skills.sh")]
     if args.skills_repo_dir:
         skills_command += ["--repo-dir", args.skills_repo_dir]
     if args.no_repo_update:
         skills_command += ["--no-repo-update"]
     if args.yes:
         skills_command += ["--yes"]
-    wiki_command = ["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"), "--vault", args.obsidian_vault or ""]
+    wiki_command = ["bash", str(REPO / "scripts/shared/setup-obsidian-llm-wiki.sh"), "--vault", args.obsidian_vault or ""]
     if args.yes:
         wiki_command += ["--yes"]
-    claude_command = ["bash", str(REPO / "scripts/claude-settings.sh"), "apply"]
-    codex_command = ["bash", str(REPO / "scripts/codex-settings.sh"), "apply"]
+    claude_command = ["bash", str(REPO / "scripts/shared/claude-settings.sh"), "apply"]
+    codex_command = ["bash", str(REPO / "scripts/shared/codex-settings.sh"), "apply"]
     if args.dry_run:
         # The Codex helper needs the stowed script, so it cannot preview here.
         print("Would run: " + shlex.join(claude_command))

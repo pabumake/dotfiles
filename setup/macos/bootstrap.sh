@@ -561,7 +561,7 @@ cleanup_retired_packages() {
 cleanup_retired_packages
 
 heading "ZMK Studio"
-ZMK_STUDIO_ARGS=("${REPO_DIR}/scripts/install-zmk-studio.sh")
+ZMK_STUDIO_ARGS=("${REPO_DIR}/scripts/macos/install-zmk-studio.sh")
 [ "${DRY_RUN}" -eq 0 ] || ZMK_STUDIO_ARGS+=(--dry-run)
 [ "${UPGRADE}" -eq 0 ] || ZMK_STUDIO_ARGS+=(--upgrade)
 [ "${ASSUME_YES}" -eq 1 ] || ZMK_STUDIO_ARGS+=(--confirm)
@@ -748,7 +748,7 @@ provider_app() {
 }
 
 provider_helper() {
-  printf '%s/scripts/%s-settings.sh\n' "${REPO_DIR}" "$1"
+  printf '%s/scripts/macos/%s-settings.sh\n' "${REPO_DIR}" "$1"
 }
 
 provider_baseline() {
@@ -1126,16 +1126,20 @@ else
   fi
   stow_all --restow || die "Stow failed; any conflict backup remains at ${CONFLICT_BACKUP_DIR:-not created}"
 fi
-# END layout and Stow phase
 
 configure_archive_migration_link() {
-  local source="${REPO_DIR}/scripts/migrate-stale-projects.sh"
+  local source="${REPO_DIR}/scripts/macos/migrate-stale-projects.sh"
   local target_dir="${HOME}/src/archive"
   local target="${target_dir}/migrate-stale-projects.sh"
   local resolved=""
 
   heading "Code archive utility"
   [ -x "${source}" ] || die "Archive migration utility is missing or not executable: ${source}"
+  case "${MIGRATION_RELINKS}" in
+    *$'\n'"${target}"$'\n'*)
+      note "Dry run: the layout migration relinks ${target} first."
+      return ;;
+  esac
   if [ -L "${target}" ]; then
     resolved="$(resolve_path "${target}")"
     if [ "${resolved}" = "$(resolve_path "${source}")" ]; then
@@ -1150,6 +1154,7 @@ configure_archive_migration_link() {
   run mkdir -p "${target_dir}" || die "Could not create ${target_dir}"
   run ln -s "${source}" "${target}" || die "Could not link the archive migration utility"
 }
+# END layout and Stow phase
 
 if [ "$SKIP_SKILLS" -eq 0 ]; then
   heading "Agent skills"
@@ -1159,14 +1164,14 @@ if [ "$SKIP_SKILLS" -eq 0 ]; then
   [ "$NO_REPO_UPDATE" -eq 0 ] || skills_args+=(--no-repo-update)
   [ "$DEDUPLICATE_HERMES" -eq 0 ] || skills_args+=(--deduplicate-hermes-imports)
   [ -z "$SKILLS_REPO_DIR" ] || skills_args+=(--repo-dir "$SKILLS_REPO_DIR")
-  /bin/bash "$REPO_DIR/scripts/setup-skills.sh" ${skills_args[@]+"${skills_args[@]}"} || die "Skill setup did not complete"
+  /bin/bash "$REPO_DIR/scripts/shared/setup-skills.sh" ${skills_args[@]+"${skills_args[@]}"} || die "Skill setup did not complete"
 
   heading "Impeccable design skill"
   impeccable_args=()
   [ "$DRY_RUN" -eq 0 ] || impeccable_args+=(--dry-run)
   [ "$ASSUME_YES" -eq 0 ] || impeccable_args+=(--yes)
   [ "$UPGRADE" -eq 0 ] || impeccable_args+=(--upgrade)
-  /bin/bash "$REPO_DIR/scripts/setup-impeccable.sh" ${impeccable_args[@]+"${impeccable_args[@]}"} || \
+  /bin/bash "$REPO_DIR/scripts/shared/setup-impeccable.sh" ${impeccable_args[@]+"${impeccable_args[@]}"} || \
     die "Impeccable setup did not complete"
 fi
 
@@ -1176,11 +1181,11 @@ if [ "$OBSIDIAN_LLM_WIKI" -eq 1 ]; then
   [ -z "$OBSIDIAN_VAULT" ] || wiki_args+=(--vault "$OBSIDIAN_VAULT")
   [ "$DRY_RUN" -eq 0 ] || wiki_args+=(--dry-run)
   [ "$ASSUME_YES" -eq 0 ] || wiki_args+=(--yes)
-  /bin/bash "$REPO_DIR/scripts/setup-obsidian-llm-wiki.sh" ${wiki_args[@]+"${wiki_args[@]}"} || die "Obsidian wiki setup did not complete"
+  /bin/bash "$REPO_DIR/scripts/shared/setup-obsidian-llm-wiki.sh" ${wiki_args[@]+"${wiki_args[@]}"} || die "Obsidian wiki setup did not complete"
   agent_access_args=()
   [ "$DRY_RUN" -eq 0 ] || agent_access_args+=(--dry-run)
   [ "$ASSUME_YES" -eq 0 ] || agent_access_args+=(--yes)
-  /bin/bash "$REPO_DIR/scripts/setup-obsidian-agent-access.sh" ${agent_access_args[@]+"${agent_access_args[@]}"} || die "Obsidian agent access setup did not complete"
+  /bin/bash "$REPO_DIR/scripts/macos/setup-obsidian-agent-access.sh" ${agent_access_args[@]+"${agent_access_args[@]}"} || die "Obsidian agent access setup did not complete"
 fi
 
 configure_archive_migration_link
@@ -1195,34 +1200,34 @@ fi
 heading "Claude Code settings"
 claude_settings_args=(apply)
 [ "${DRY_RUN}" -eq 0 ] || claude_settings_args+=(--dry-run)
-"${REPO_DIR}/scripts/claude-settings.sh" "${claude_settings_args[@]}" || \
+"${REPO_DIR}/scripts/shared/claude-settings.sh" "${claude_settings_args[@]}" || \
   die "Claude Code settings merge did not complete"
 
 heading "Codex status line"
 codex_settings_args=(apply)
 [ "${DRY_RUN}" -eq 0 ] || codex_settings_args+=(--dry-run)
-"${REPO_DIR}/scripts/codex-settings.sh" "${codex_settings_args[@]}" || \
+"${REPO_DIR}/scripts/shared/codex-settings.sh" "${codex_settings_args[@]}" || \
   die "Codex status line setup did not complete"
 
 heading "JankyBorders service"
 note "JankyBorders will run as a persistent per-user login service with automatic restart."
 borders_service_args=(enable)
 [ "${DRY_RUN}" -eq 0 ] || borders_service_args+=(--dry-run)
-"${REPO_DIR}/scripts/borders-service.sh" "${borders_service_args[@]}" || \
+"${REPO_DIR}/scripts/macos/borders-service.sh" "${borders_service_args[@]}" || \
   die "JankyBorders service setup did not complete"
 
 heading "Trackpad gestures"
 gesture_args=(enable)
 [ "${DRY_RUN}" -eq 0 ] || gesture_args+=(--dry-run)
 [ "${ASSUME_YES}" -eq 0 ] || gesture_args+=(--yes)
-"${REPO_DIR}/scripts/trackpad-gestures.sh" "${gesture_args[@]}" || \
+"${REPO_DIR}/scripts/macos/trackpad-gestures.sh" "${gesture_args[@]}" || \
   die "Trackpad gesture setup did not complete"
 
 heading "Key repeat"
 key_repeat_args=(enable)
 [ "${DRY_RUN}" -eq 0 ] || key_repeat_args+=(--dry-run)
 [ "${ASSUME_YES}" -eq 0 ] || key_repeat_args+=(--yes)
-"${REPO_DIR}/scripts/key-repeat.sh" "${key_repeat_args[@]}" || \
+"${REPO_DIR}/scripts/macos/key-repeat.sh" "${key_repeat_args[@]}" || \
   die "Key repeat setup did not complete"
 
 heading "Validation"
@@ -1233,16 +1238,16 @@ if [ "${DRY_RUN}" -eq 1 ]; then
 else
   /bin/zsh -n "${REPO_DIR}/macos/zsh/.zshrc" || die "Zsh config validation failed"
   /bin/bash -n "${REPO_DIR}/macos/borders/.config/borders/bordersrc" || die "JankyBorders config validation failed"
-  /bin/bash -n "${REPO_DIR}/scripts/borders-service.sh" || die "JankyBorders service helper validation failed"
+  /bin/bash -n "${REPO_DIR}/scripts/macos/borders-service.sh" || die "JankyBorders service helper validation failed"
   /bin/bash -n "${REPO_DIR}/macos/aerospace/.config/aerospace/start-swipeaerospace.sh" || die "SwipeAeroSpace startup helper validation failed"
-  /bin/bash -n "${REPO_DIR}/scripts/trackpad-gestures.sh" || die "Trackpad gesture helper validation failed"
-  /bin/zsh -n "${REPO_DIR}/scripts/migrate-stale-projects.sh" || die "Code archive utility validation failed"
+  /bin/bash -n "${REPO_DIR}/scripts/macos/trackpad-gestures.sh" || die "Trackpad gesture helper validation failed"
+  /bin/zsh -n "${REPO_DIR}/scripts/macos/migrate-stale-projects.sh" || die "Code archive utility validation failed"
   /bin/bash -n "${REPO_DIR}/shared/claude/.claude/statusline.sh" || die "Claude Code status line validation failed"
-  "${REPO_DIR}/scripts/claude-settings.sh" status || die "Claude Code settings validation failed"
+  "${REPO_DIR}/scripts/shared/claude-settings.sh" status || die "Claude Code settings validation failed"
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "${REPO_DIR}/shared/codex/.codex/statusline.py" \
     || die "Codex status line validation failed"
   if command -v codex >/dev/null 2>&1; then
-    "${REPO_DIR}/scripts/codex-settings.sh" status || die "Codex status line settings validation failed"
+    "${REPO_DIR}/scripts/shared/codex-settings.sh" status || die "Codex status line settings validation failed"
   fi
 
   command -v yazi >/dev/null 2>&1 || die "Yazi executable was not found"
@@ -1273,7 +1278,7 @@ else
   done
 
   [ -d /Applications/SwipeAeroSpace.app ] || die "SwipeAeroSpace application was not found"
-  "${REPO_DIR}/scripts/trackpad-gestures.sh" status || die "Trackpad gesture validation failed"
+  "${REPO_DIR}/scripts/macos/trackpad-gestures.sh" status || die "Trackpad gesture validation failed"
 
   if command -v aerospace >/dev/null 2>&1 && pgrep -x AeroSpace >/dev/null 2>&1; then
     aerospace reload-config --dry-run --warnings-as-errors || die "AeroSpace config validation failed"
@@ -1281,7 +1286,7 @@ else
     note "AeroSpace is not running; live config validation was skipped."
   fi
 
-  "${REPO_DIR}/scripts/borders-service.sh" status || die "JankyBorders service validation failed"
+  "${REPO_DIR}/scripts/macos/borders-service.sh" status || die "JankyBorders service validation failed"
 
   note "Open a new shell, use y to start Yazi, and grant AeroSpace and SwipeAeroSpace Accessibility permission if prompted."
   note "Start Neovim once to let LazyVim install its pinned plugins."

@@ -7,7 +7,7 @@ PROVIDER="${1:-}"
 shift
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-REPO_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../.." && pwd)"
 STATE_ROOT="${XDG_STATE_HOME:-${HOME}/.local/state}/pabu-dotfiles/backups"
 
 case "${PROVIDER}" in

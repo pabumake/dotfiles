@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-SCRIPT_UNDER_TEST="${SCRIPT_DIR}/../migrate-stale-projects.sh"
+SCRIPT_UNDER_TEST="${SCRIPT_DIR}/../macos/migrate-stale-projects.sh"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/migrate-stale-projects-test.XXXXXX")"
 
 cleanup() {

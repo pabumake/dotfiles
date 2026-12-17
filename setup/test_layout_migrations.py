@@ -28,6 +28,12 @@ OMARCHY_MOVES = [*((f'shared/{name}', name) for name in SHARED),
                  ('linux/omarchy/plugins/pabu.hold-to-quit', f'omarchy-desktop/{HOLD}')]
 MACOS_MOVES = [*((f'shared/{name}', name) for name in SHARED),
                *((f'macos/{name}', name) for name in ('aerospace', 'borders', 'zsh'))]
+# Files that moved in layout 2, as (path now, path at layout 0 and 1). Only
+# macOS links one of them, the archive utility.
+ARCHIVE = 'src/archive/migrate-stale-projects.sh'
+SCRIPT_MOVES = [('scripts/macos/migrate-stale-projects.sh', 'scripts/migrate-stale-projects.sh'),
+                ('scripts/macos/migrate-stale-projects.conf', 'scripts/migrate-stale-projects.conf')]
+LATEST = int((REPO / 'setup/layout-version').read_text())
 
 
 def old_package_names(moves):
@@ -56,12 +62,13 @@ class LayoutFixture:
         self.to_layout(1)
 
     def to_layout(self, version):
-        moves = self.moves if version == 0 else [(old, new) for new, old in reversed(self.moves)]
+        moves = self.moves + SCRIPT_MOVES
+        moves = moves if version == 0 else [(old, new) for new, old in reversed(moves)]
         for source, destination in moves:
             destination = self.repo / destination
             destination.parent.mkdir(parents=True, exist_ok=True)
             (self.repo / source).rename(destination)
-        for folder in ('shared', 'macos', 'linux'):
+        for folder in ('shared', 'macos', 'linux', 'scripts'):
             for directory, _, _ in os.walk(self.repo / folder, topdown=False):
                 if not os.listdir(directory):
                     os.rmdir(directory)
@@ -109,7 +116,7 @@ class LayoutFixture:
     def test_apply_sets_version_and_second_run_changes_nothing(self):
         result = self.migrate('--yes')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.version_file().read_text().strip(), '1')
+        self.assertEqual(self.version_file().read_text().strip(), str(LATEST))
         self.assert_no_old_links()
         self.assert_points_to(self.sample, self.sample_source)
         self.assertEqual(self.stow_conflicts(), '')
@@ -145,7 +152,7 @@ class LayoutFixture:
         self.assertFalse(regular.is_symlink())
         self.assertIn('leave ~/.config/starship.toml: points outside the old package paths', result.stdout)
         self.assertIn(f'leave ~/{self.regular}: not a symlink', result.stdout)
-        self.assertEqual(self.version_file().read_text().strip(), '1')
+        self.assertEqual(self.version_file().read_text().strip(), str(LATEST))
 
     def test_mismatch_stops_before_any_change(self):
         source = self.repo / self.sample_source
@@ -161,7 +168,7 @@ class LayoutFixture:
 
     def test_machine_newer_than_repository_is_an_error(self):
         self.version_file().parent.mkdir(parents=True)
-        self.version_file().write_text('2\n')
+        self.version_file().write_text(f'{LATEST + 1}\n')
         before = self.snapshot()
         result = self.migrate('--yes')
         self.assertNotEqual(result.returncode, 0)
@@ -170,7 +177,7 @@ class LayoutFixture:
 
     def test_machine_already_at_version_skips_migration(self):
         self.version_file().parent.mkdir(parents=True)
-        self.version_file().write_text('1\n')
+        self.version_file().write_text(f'{LATEST}\n')
         before = self.snapshot()
         result = self.migrate('--yes')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -195,9 +202,15 @@ class OmarchyLayoutTests(LayoutFixture, unittest.TestCase):
         return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/linux/omarchy/layout_migrations.py'), *args],
                               env=self.env, text=True, capture_output=True)
 
-    def run_migration_script(self, *args):
-        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/linux/omarchy/migrations/0001-platform-layout.py'),
+    def run_migration_script(self, *args, script='0001-platform-layout.py'):
+        return subprocess.run([sys.executable, '-B', str(self.repo / 'setup/linux/omarchy/migrations' / script),
                                *args], env=self.env, text=True, capture_output=True)
+
+    def test_migration_0002_has_nothing_to_relink(self):
+        result = self.migrate('--yes')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Layout 0002: nothing to change', result.stdout)
+        self.assertEqual(self.version_file().read_text().strip(), str(LATEST))
 
     def stow_conflicts(self):
         spec = __import__('importlib.util').util.spec_from_file_location('fixture_bootstrap', REPO / 'setup/linux/omarchy/omarchy_bootstrap.py')
@@ -238,6 +251,9 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
         self.assertTrue((self.home / self.sample).is_symlink())
         self.assertTrue((self.home / '.config/herdr-app').is_symlink())
         (self.home / '.config/herdr-app/session.json').write_text('runtime state')
+        # Bootstrap links the archive utility with an absolute path.
+        (self.home / ARCHIVE).parent.mkdir(parents=True)
+        (self.home / ARCHIVE).symlink_to(self.repo / 'scripts/migrate-stale-projects.sh')
 
     def to_layout(self, version):
         if version == 1:
@@ -255,8 +271,8 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
         return subprocess.run(['bash', str(self.repo / 'setup/macos/layout-migrations.sh'), *args],
                               env=self.env, text=True, capture_output=True)
 
-    def run_migration_script(self, *args):
-        return subprocess.run(['bash', str(self.repo / 'setup/macos/migrations/0001-platform-layout.sh'), *args],
+    def run_migration_script(self, *args, script='0001-platform-layout.sh'):
+        return subprocess.run(['bash', str(self.repo / 'setup/macos/migrations' / script), *args],
                               env=self.env, text=True, capture_output=True)
 
     def stow_conflicts(self):
@@ -286,6 +302,66 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
         self.assertIn('Keep one of them', result.stdout)
         self.assertEqual(before, self.snapshot())
 
+    def archive_backups(self):
+        return list((self.home / '.local/state/pabu-dotfiles/backups').glob('layout-0002-*'))
+
+    def test_archive_link_follows_the_moved_script(self):
+        result = self.migrate('--dry-run')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f'Layout 0002: relink ~/{ARCHIVE} -> {self.repo.resolve()}/scripts/macos/', result.stdout)
+        self.assertEqual(os.readlink(self.home / ARCHIVE), str(self.repo / 'scripts/migrate-stale-projects.sh'))
+        result = self.migrate('--yes')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # The link keeps its absolute form, as bootstrap creates it.
+        self.assertEqual(os.readlink(self.home / ARCHIVE),
+                         str(self.repo.resolve() / 'scripts/macos/migrate-stale-projects.sh'))
+        backup = self.archive_backups()[0]
+        self.assertEqual(os.readlink(backup / ARCHIVE), str(self.repo / 'scripts/migrate-stale-projects.sh'))
+        self.assertIn(str(self.home / ARCHIVE), (backup / 'manifest.txt').read_text())
+        before = self.snapshot()
+        result = self.run_migration_script('--yes', script='0002-platform-scripts.sh')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Layout 0002: nothing to change', result.stdout)
+        self.assertEqual(before, self.snapshot())
+
+    def test_relative_archive_link_stays_relative(self):
+        link = self.home / ARCHIVE
+        link.unlink()
+        link.symlink_to(os.path.relpath(self.repo / 'scripts/migrate-stale-projects.sh', link.parent))
+        result = self.migrate('--yes')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(os.readlink(link).startswith('/'))
+        self.assert_points_to(ARCHIVE, 'scripts/macos/migrate-stale-projects.sh')
+
+    def test_foreign_archive_link_and_regular_file_are_left_alone(self):
+        for kind in ('foreign', 'regular'):
+            with self.subTest(kind=kind):
+                link = self.home / ARCHIVE
+                link.unlink(missing_ok=True)
+                if kind == 'foreign':
+                    elsewhere = self.base / 'my-archive-tool.sh'
+                    elsewhere.write_text('#!/bin/zsh\n')
+                    link.symlink_to(elsewhere)
+                else:
+                    link.write_text('local copy')
+                before = os.readlink(link) if link.is_symlink() else link.read_text()
+                result = self.run_migration_script('--yes', script='0002-platform-scripts.sh')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(f'leave ~/{ARCHIVE}', result.stdout)
+                self.assertEqual(before, os.readlink(link) if link.is_symlink() else link.read_text())
+                self.assertEqual(self.archive_backups(), [])
+
+    def test_archive_link_without_its_new_source_stops_before_any_change(self):
+        (self.repo / 'scripts/macos/migrate-stale-projects.sh').unlink()
+        link = os.readlink(self.home / ARCHIVE)
+        result = self.migrate('--yes')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('scripts/macos/migrate-stale-projects.sh is missing', result.stdout)
+        # Migration 0001 succeeded and is recorded; 0002 changed nothing.
+        self.assertEqual(self.version_file().read_text().strip(), '1')
+        self.assertEqual(os.readlink(self.home / ARCHIVE), link)
+        self.assertEqual(self.archive_backups(), [])
+
     def test_bootstrap_dry_run_then_apply_with_stubbed_macos(self):
         """Run the macOS bootstrap's layout and Stow phase on its own."""
         text = (self.repo / 'setup/macos/bootstrap.sh').read_text()
@@ -294,7 +370,7 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
         functions = phase[0][phase[0].index('\nresolve_path() {'):]
         section = phase[2].partition('# END layout and Stow phase')[0]
         script = self.base / 'stow-phase.sh'
-        script.write_text(prelude + functions + section)
+        script.write_text(prelude + functions + section + '\nconfigure_archive_migration_link\n')
         stubs = self.base / 'bin'
         stubs.mkdir()
         for name, body in (('uname', 'echo Darwin'), ('sw_vers', 'echo 26.0')):
@@ -309,17 +385,21 @@ class MacOSLayoutTests(LayoutFixture, unittest.TestCase):
         result = bootstrap('--dry-run')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('relink ~/.config/nvim', result.stdout)
+        self.assertIn(f'relink ~/{ARCHIVE}', result.stdout)
+        self.assertIn('Dry run: the layout migration relinks', result.stdout)
         self.assertNotIn('Conflicting targets', result.stdout)
         self.assertEqual(before, self.snapshot())
         result = bootstrap('--yes')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(self.version_file().read_text().strip(), '1')
+        self.assertEqual(self.version_file().read_text().strip(), str(LATEST))
         self.assert_no_old_links()
         self.assert_points_to('.aerospace.toml', 'macos/aerospace/.aerospace.toml')
+        self.assert_points_to(ARCHIVE, 'scripts/macos/migrate-stale-projects.sh')
         self.assert_points_to('.claude/statusline.sh', 'shared/claude/.claude/statusline.sh')
         before = self.snapshot()
         result = bootstrap('--yes')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Archive utility link is current', result.stdout)
         self.assertEqual(before, self.snapshot())
 
 

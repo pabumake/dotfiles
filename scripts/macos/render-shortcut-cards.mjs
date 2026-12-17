@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const assets = join(repository, "docs", "assets");
 const sources = join(assets, "shortcut-cards");
 const template = readFileSync(join(sources, "template.svg"), "utf8");

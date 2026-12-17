@@ -1,5 +1,6 @@
 # Engine for macOS layout migrations. Source it, then call layout_parse_args,
-# layout_move for each moved package path, and layout_run.
+# layout_move for each moved package path, layout_link for each managed link
+# to a moved file, and layout_run.
 #
 # A migration replaces only symlinks in $HOME whose target resolves into one of
 # the old package paths it declares. Regular files, directories, and links to
@@ -14,6 +15,9 @@ LAYOUT_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 MOVE_OLD=()     # repo-relative old path
 MOVE_NEW=()     # repo-relative new path
 MOVE_TARGET=()  # home-relative folder that the new path links into, or empty
+LINK_OLD=()     # repo-relative old path of a file that one managed link uses
+LINK_NEW=()     # repo-relative new path of that file
+LINK_HOME=()    # home-relative path of the managed link
 
 CARRY_SRC=(); CARRY_DST=()
 RELINK_PATH=(); RELINK_OLD=(); RELINK_NEW=()
@@ -61,6 +65,16 @@ layout_move() {
   MOVE_OLD+=("$1")
   MOVE_NEW+=("$2")
   MOVE_TARGET+=("${3:-}")
+}
+
+# layout_link OLD NEW LINK: repository file OLD moved to NEW, and bootstrap
+# manages one link to it at $HOME/LINK (not through Stow). Only that link is
+# relinked; it keeps its absolute or relative form. Nothing else under the
+# folder of OLD is scanned.
+layout_link() {
+  LINK_OLD+=("$1")
+  LINK_NEW+=("$2")
+  LINK_HOME+=("$3")
 }
 
 # Collapse //, . and .. in an absolute path without touching the file system.
@@ -187,7 +201,15 @@ layout_plan() {
     [ -e "${LAYOUT_REPO}/${MOVE_NEW[${index}]}" ] || \
       ERRORS+=("${MOVE_NEW[${index}]} is missing. Check out a commit at layout version ${LAYOUT_LABEL} or newer, then rerun.")
   done
+  for ((index = 0; index < ${#LINK_NEW[@]}; index++)); do
+    [ -e "${LAYOUT_REPO}/${LINK_NEW[${index}]}" ] || \
+      ERRORS+=("${LINK_NEW[${index}]} is missing. Check out a commit at layout version ${LAYOUT_LABEL} or newer, then rerun.")
+  done
   [ "${#ERRORS[@]}" -eq 0 ] || return 0
+
+  for ((index = 0; index < ${#LINK_HOME[@]}; index++)); do
+    layout_plan_link "${index}"
+  done
 
   # Files that Git left in old package folders: ignored runtime state that an
   # application wrote through a folded directory link.
@@ -250,6 +272,43 @@ layout_plan() {
       layout_classify "${file}" quiet
     done
   done <<< "${FOLDERS}"
+}
+
+# layout_plan_link INDEX: plan the managed link that layout_link declared.
+layout_plan_link() {
+  local old="${LAYOUT_REPO}/${LINK_OLD[$1]}" new="${LAYOUT_REPO}/${LINK_NEW[$1]}"
+  local link="${HOME}/${LINK_HOME[$1]}" raw parent dest mapped
+  case "${SEEN}" in *$'\n'"${link}"$'\n'*) return 0 ;; esac
+  SEEN="${SEEN}${link}"$'\n'
+  if [ ! -L "${link}" ]; then
+    [ ! -e "${link}" ] || KEPT+=("$(layout_show "${link}"): not a symlink; bootstrap reports it")
+    return 0
+  fi
+  raw="$(readlink "${link}")" || { ERRORS+=("Could not read $(layout_show "${link}")"); return 0; }
+  parent="$(CDPATH='' cd -P -- "$(dirname "${link}")" && pwd -P)" || {
+    ERRORS+=("Could not resolve the folder of $(layout_show "${link}")"); return 0; }
+  case "${raw}" in
+    /*) dest="$(layout_physical "${raw}")" ;;
+    *) dest="$(layout_physical "${parent}/${raw}")" ;;
+  esac
+  if layout_within "${dest}" "${new}"; then
+    return 0
+  fi
+  if ! layout_within "${dest}" "${old}"; then
+    KEPT+=("$(layout_show "${link}"): points outside the old paths: ${raw}")
+    return 0
+  fi
+  mapped="${new}${dest#"${old}"}"
+  if [ ! -e "${mapped}" ]; then
+    ERRORS+=("$(layout_show "${link}") points into an old path, but its new source ${mapped} is missing. Restore that file in the checkout, then rerun.")
+    return 0
+  fi
+  RELINK_PATH+=("${link}")
+  RELINK_OLD+=("${raw}")
+  case "${raw}" in
+    /*) RELINK_NEW+=("${mapped}") ;;
+    *) RELINK_NEW+=("$(layout_relpath "${parent}" "${mapped}")") ;;
+  esac
 }
 
 layout_report() {

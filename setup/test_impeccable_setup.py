@@ -42,7 +42,7 @@ class ImpeccablePhaseTests(unittest.TestCase):
         (self.bin / name).chmod(0o755)
 
     def run_phase(self, *args):
-        return subprocess.run(["/bin/bash", str(REPO / "scripts/setup-impeccable.sh"), *args],
+        return subprocess.run(["/bin/bash", str(REPO / "scripts/shared/setup-impeccable.sh"), *args],
                               env=self.env, text=True, capture_output=True)
 
     def calls(self):

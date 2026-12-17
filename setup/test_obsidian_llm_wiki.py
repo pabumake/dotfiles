@@ -19,7 +19,7 @@ class WikiSetupTests(unittest.TestCase):
         self.vault = self.root / "vault with spaces"
 
     def invoke(self, *args):
-        return subprocess.run(["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"),
+        return subprocess.run(["bash", str(REPO / "scripts/shared/setup-obsidian-llm-wiki.sh"),
                                "--vault", str(self.vault), *args], text=True, capture_output=True)
 
     def snapshot(self):
@@ -139,7 +139,7 @@ class WikiSetupTests(unittest.TestCase):
             path.write_text("#!/bin/sh\necho unexpected-execution >&2\nexit 99\n")
             path.chmod(0o755)
         before = self.snapshot()
-        result = subprocess.run(["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"),
+        result = subprocess.run(["bash", str(REPO / "scripts/shared/setup-obsidian-llm-wiki.sh"),
                                  "--vault", str(self.vault), "--dry-run"],
                                 env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
                                 text=True, capture_output=True)
@@ -176,7 +176,7 @@ class WikiSetupTests(unittest.TestCase):
         self.assertNotIn("New template guidance.", (self.vault / "10-machine/IMPROVEMENTS.md").read_text())
 
     def test_missing_vault_is_never_guessed(self):
-        result = subprocess.run(["bash", str(REPO / "scripts/setup-obsidian-llm-wiki.sh"), "--dry-run"],
+        result = subprocess.run(["bash", str(REPO / "scripts/shared/setup-obsidian-llm-wiki.sh"), "--dry-run"],
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Ask the user", result.stderr)
