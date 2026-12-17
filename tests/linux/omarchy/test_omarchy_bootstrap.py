@@ -26,7 +26,9 @@ class BootstrapTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="dotfiles-test-")
         self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name)
+        # Resolve the temporary folder: on macOS it is under /var, a link to
+        # /private/var, and relative links must be computed from the real path.
+        self.base = Path(self.temp.name).resolve()
         self.home = self.base / "home with spaces"
         self.home.mkdir()
         self.bin = self.base / "bin"
@@ -89,6 +91,9 @@ class BootstrapTests(unittest.TestCase):
                     "CLAUDE_CONFIG_DIR": str(self.home / ".claude"),
                     "CODEX_HOME": str(self.home / ".codex"),
                     "PYTHONDONTWRITEBYTECODE": "1"}
+        # Report Linux to shell helpers that branch on uname -s, so a run on a
+        # macOS host takes the Omarchy path and never reaches Homebrew.
+        self.command("uname", 'if [ "$*" = "-s" ]; then echo Linux; exit 0; fi\nexec /usr/bin/uname "$@"')
 
         # Exercise the shared helper without network or the developer's skills checkout.
         checkout = self.home / "src/skills"

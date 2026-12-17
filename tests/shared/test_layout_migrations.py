@@ -5,6 +5,7 @@ them with real GNU Stow as that platform's bootstrap did, and then moves them to
 the current layout, as a `git pull` would. The macOS migration runs with the
 local Bash; macOS-only commands are not needed.
 """
+import functools
 import os
 from pathlib import Path
 import shutil
@@ -35,6 +36,26 @@ SCRIPT_MOVES = [('scripts/macos/migrate-stale-projects.sh', 'scripts/migrate-sta
 LATEST = int((REPO / 'setup/layout-version').read_text())
 
 
+@functools.cache
+def git_visible_paths():
+    """Repository paths Git does not ignore, with every parent folder."""
+    listed = subprocess.run(
+        ['git', '-C', str(REPO), 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+        check=True, capture_output=True, text=True).stdout.split('\0')
+    keep = set()
+    for path in filter(None, listed):
+        keep.add(Path(path))
+        keep.update(Path(path).parents)
+    return keep
+
+
+def ignore_untracked(directory, names):
+    """copytree ignore: skip what Git ignores, such as runtime files and
+    sockets that apps write through folded Stow links into the checkout."""
+    here = Path(directory).relative_to(REPO)
+    return [name for name in names if here / name not in git_visible_paths()]
+
+
 def old_package_names(moves):
     return sorted({old.split('/')[0] for _, old in moves})
 
@@ -49,8 +70,9 @@ class LayoutFixture:
         self.repo = self.base / 'repo with spaces'
         self.home = self.base / 'home'
         self.home.mkdir()
-        shutil.copytree(REPO, self.repo, symlinks=True, ignore=shutil.ignore_patterns(
-            '.git', '.worktree', 'wallpapers', 'docs', 'tests', '__pycache__'))
+        skip = shutil.ignore_patterns('.git', '.worktree', 'wallpapers', 'docs', 'tests', '__pycache__')
+        shutil.copytree(REPO, self.repo, symlinks=True,
+                        ignore=lambda directory, names: set(skip(directory, names)) | set(ignore_untracked(directory, names)))
         self.env = {**os.environ, 'HOME': str(self.home), 'XDG_STATE_HOME': str(self.home / '.local/state'),
                     'PYTHONDONTWRITEBYTECODE': '1'}
         self.env.pop('XDG_CONFIG_HOME', None)
