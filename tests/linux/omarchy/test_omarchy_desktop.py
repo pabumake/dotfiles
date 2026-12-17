@@ -21,7 +21,7 @@ class DesktopTests(unittest.TestCase):
         self.home = self.base / 'home'
         self.repo = self.base / 'repo'
         self.home.mkdir()
-        for package in desktop.PACKAGES:
+        for package in (*desktop.PACKAGES, desktop.THEMES):
             shutil.copytree(desktop.REPO / package, self.repo / package)
         self.config = self.home / '.config/omarchy'
         self.config.mkdir(parents=True)

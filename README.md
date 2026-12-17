@@ -11,7 +11,7 @@ which link into `$HOME`:
 | --- | --- |
 | `shared/` | Cross-platform Stow packages |
 | `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
-| `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, and the Input Remapper preset |
+| `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, theme bundles in `themes/`, and the Input Remapper preset |
 | `setup/` | The two bootstrap entry points, and per-platform bootstraps and layout migrations |
 | `scripts/` | Helpers: `scripts/shared/` for both platforms, `scripts/macos/` for macOS |
 | `tests/` | Tests for both platforms, in `shared/`, `macos/`, and `linux/omarchy/` |

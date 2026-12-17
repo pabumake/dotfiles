@@ -13,6 +13,10 @@ REPO = Path(__file__).resolve().parents[3]
 RELATIVE = Path('.config/pabu-dotfiles/omarchy')
 PACKAGE = 'linux/omarchy/omarchy-desktop'
 PLUGINS = 'linux/omarchy/plugins'
+THEMES = 'linux/omarchy/themes'
+THEME_FILES = {
+    'mmocoder-epic': ('colors.toml', 'backgrounds/1-mulgore-day.png', 'backgrounds/2-mulgore-night.png'),
+}
 DOCK_FILES = ('dock-settings.json', 'dock-pinned.json')
 # Shell plugins kept in this repository under linux/omarchy/plugins/<id>/. Stow
 # links them into ~/.config/omarchy/plugins/<id>/; they are services, so they
@@ -52,11 +56,11 @@ def safe_target(path, home):
         raise RuntimeError(f'Expected a regular file: {path}')
 
 
-def atomic_write(path, text):
+def atomic_write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as output:
+    with tempfile.NamedTemporaryFile(mode='wb', dir=path.parent, delete=False) as output:
         temporary = Path(output.name)
-        output.write(text)
+        output.write(content.encode() if isinstance(content, str) else content)
     try:
         temporary.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
         temporary.replace(path)
@@ -174,6 +178,14 @@ class Desktop:
             safe_target(target, self.home)
             if not target.exists() or read_json(target) != value:
                 self.edits.append((target, json.dumps(value, indent=2) + '\n'))
+        # Omarchy stages themes with cp -r, which would relocate relative Stow links.
+        for theme, files in THEME_FILES.items():
+            for name in files:
+                target = self.home / '.config/omarchy/themes' / theme / name
+                safe_target(target, self.home)
+                data = (self.repo / THEMES / theme / name).read_bytes()
+                if not target.exists() or target.read_bytes() != data:
+                    self.edits.append((target, data))
         self.shell_path = self.home / '.config/omarchy/shell.json'
         safe_target(self.shell_path, self.home)
         self.shell = read_json(self.shell_path if self.shell_path.exists() else self.omarchy / 'config/omarchy/shell.json')

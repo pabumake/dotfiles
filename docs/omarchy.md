@@ -65,6 +65,13 @@ also create links under `~/.local/bin`. Existing unrelated files remain in
 place. Custom `XDG_CONFIG_HOME` locations and a symlinked `~/.config` are
 rejected rather than redirected unexpectedly.
 
+Bootstrap and desktop apply install `linux/omarchy/themes/mmocoder-epic/`
+into `~/.config/omarchy/themes/mmocoder-epic/` without switching themes.
+Setup copies the palette and both Mulgore wallpapers from `wallpapers/wow/`
+as regular files so Omarchy can stage them in its runtime directory.
+It backs up changed files before replacing them. Run
+`omarchy theme set mmocoder-epic` to activate or refresh the theme.
+
 Missing terminal dependencies are installed using `omarchy pkg add`: Git, Stow,
 Starship, eza, Yazi, Neovim, ripgrep, fd, fzf, lazygit, FFmpeg, 7zip,
 jq, Poppler, zoxide, resvg, ImageMagick, the Tree-sitter CLI, the JetBrains

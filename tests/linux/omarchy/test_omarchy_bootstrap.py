@@ -196,6 +196,12 @@ class BootstrapTests(unittest.TestCase):
         hypr.write_text("-- personal bindings\n")
         result = self.invoke("--yes", "--backup-conflicts")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        theme = self.home / ".config/omarchy/themes/mmocoder-epic"
+        self.assertIn('accent = "#cf63ff"', (theme / "colors.toml").read_text())
+        for name in ("1-mulgore-day.png", "2-mulgore-night.png"):
+            installed = theme / "backgrounds" / name
+            self.assertFalse(installed.is_symlink())
+            self.assertEqual(installed.read_bytes(), (REPO / "wallpapers/wow" / name).read_bytes())
         self.assertTrue(hypr.read_text().startswith("-- personal bindings\n"))
         self.assertEqual(hypr.read_text().count("-- BEGIN pabu-dotfiles omarchy"), 1)
         self.assertEqual(config.resolve(), bootstrap.REPO / "shared/starship/.config/starship.toml")

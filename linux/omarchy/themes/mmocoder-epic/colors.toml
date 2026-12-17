@@ -1,0 +1,35 @@
+# MMOCoder Epic (dark) - local Omarchy variant
+mode = "dark"
+
+accent = "#cf63ff"
+selection = "#363c47"
+muted = "#7f849c"
+
+splash_accent = "#a335ee"
+splash_foreground = "#cdd6f4"
+
+background = "#17191d"
+dark_background = "#111316"
+darker_background = "#0c0d0f"
+lighter_background = "#292d35"
+
+foreground = "#cdd6f4"
+dark_foreground = "#a6adc8"
+light_foreground = "#bac2de"
+bright_foreground = "#ffffff"
+
+red = "#ff4058"
+yellow = "#e6cc80"
+orange = "#ff8000"
+green = "#1eff00"
+cyan = "#00ccff"
+blue = "#0070dd"
+magenta = "#a335ee"
+brown = "#804000"
+
+bright_red = "#ff6040"
+bright_yellow = "#ffe033"
+bright_green = "#1eff00"
+bright_cyan = "#00f0ff"
+bright_blue = "#299dff"
+bright_magenta = "#cf63ff"
