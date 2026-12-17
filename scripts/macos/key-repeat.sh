@@ -51,6 +51,10 @@ confirm() {
     note "Confirmation accepted by --yes."
     return 0
   fi
+  if [ "${DRY_RUN}" -eq 1 ]; then
+    note "Dry run: would ask: $1"
+    return 0
+  fi
   [ -r /dev/tty ] || die "Confirmation requires a terminal; rerun with --yes."
   printf '%s [y/N] ' "$1" > /dev/tty
   IFS= read -r answer < /dev/tty || return 1
