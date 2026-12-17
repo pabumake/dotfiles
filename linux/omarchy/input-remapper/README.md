@@ -9,8 +9,8 @@ and optionally apply the preset. Run from the repository root:
 
 ```bash
 ./setup/bootstrap-omarchy.sh --gaming
-python3 setup/orbweaver-mmo.py --dry-run --apply
-python3 setup/orbweaver-mmo.py --apply
+python3 setup/linux/omarchy/orbweaver-mmo.py --dry-run --apply
+python3 setup/linux/omarchy/orbweaver-mmo.py --apply
 ```
 
 This creates `~/.config/input-remapper-2/presets/Razer Razer Orbweaver Chroma/Orbweaver MMO.json`.

@@ -1,4 +1,4 @@
-"""Run with: python3 -m unittest discover -s setup -p 'test_omarchy_*.py'"""
+"""Run with: python3 -B -m unittest discover -s tests/linux/omarchy -t ."""
 
 import importlib.util
 import json

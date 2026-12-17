@@ -37,8 +37,8 @@ this entry point does not update the checkout or provide an upgrade flag.
 ## Shared configuration and packages
 
 The Claude Code and Codex status lines match macOS: bootstrap installs Hack Nerd
-Font, then applies `scripts/claude-settings.sh` and, when Codex is installed,
-`scripts/codex-settings.sh`. Both keep the other settings in those files.
+Font, then applies `scripts/shared/claude-settings.sh` and, when Codex is installed,
+`scripts/shared/codex-settings.sh`. Both keep the other settings in those files.
 
 Stow links `nvim`, `starship`, `yazi`, `gh-manager`, `herdr-app`, `claude`,
 and `codex` from `shared/`, and `omarchy-bash`, `omarchy-desktop`, and
@@ -67,7 +67,18 @@ found; `--dry-run` reports the plan without running it.
 Cliamp and the Herdr TUI are retired. If installed, bootstrap removes them
 with `sudo pacman -R --noconfirm ...` after setup approval, retaining
 dependencies and user data. `--dry-run` reports the removal without running it;
-later runs skip removal once the packages are absent. Their Stow folders live
+later runs skip removal once the packages are absent. Bootstrap then runs
+`scripts/shared/sunset.sh`, which removes stale Stow links of retired tools,
+such as `~/.config/herdr/config.toml`. It removes a link only if it resolves
+into this checkout's `sunset/` folder or the tool's old package folder, and
+leaves other links and regular files alone. The dry run lists each planned
+removal. To run it on its own:
+
+```bash
+bash scripts/shared/sunset.sh --dry-run
+bash scripts/shared/sunset.sh
+```
+ Their Stow folders live
 under `sunset/` in the repository. The desktop Herdr app replaces the Herdr TUI.
 The desktop overlay binds `SUPER + RETURN` to `herdr-app`. Herdr has no
 `-e <command>` mode, so Omarchy menus and TUI launchers still need a terminal
@@ -76,7 +87,7 @@ terminal, for that role. It uses Omarchy's Ghostty config; the old `ghostty`
 Stow package stays retired under `sunset/`.
 
 `--include-trials` opts into the `TRIAL_DEPENDENCIES` and `TRIAL_AUR_PACKAGES`
-lists in `setup/omarchy_bootstrap.py` for that run. Both lists are currently
+lists in `setup/linux/omarchy/omarchy_bootstrap.py` for that run. Both lists are currently
 empty. Orion is configured only in the separate `macos/Brewfile.trials`.
 Without the flag, trial packages are left installed and are not upgraded.
 
@@ -175,7 +186,7 @@ support and does not provide key remapping.
 
 The optional [Orbweaver MMO preset](https://github.com/pabumake/dotfiles/blob/main/linux/omarchy/input-remapper/README.md) uses thumb-pad
 movement and Shift/Ctrl layers on the main grid. Install and apply it with
-`python3 setup/orbweaver-mmo.py --apply` from the repository root. It leaves
+`python3 setup/linux/omarchy/orbweaver-mmo.py --apply` from the repository root. It leaves
 autoload preferences alone; game action bindings must be configured in-game.
 
 ### Desktop associations
@@ -248,16 +259,16 @@ Run these commands from the repository root:
 
 ```bash
 # Inspect or apply only desktop integration (also repairs missing hooks).
-python3 setup/omarchy-desktop.py apply --dry-run
-python3 setup/omarchy-desktop.py apply --yes --backup-conflicts
+python3 setup/linux/omarchy/omarchy-desktop.py apply --dry-run
+python3 setup/linux/omarchy/omarchy-desktop.py apply --yes --backup-conflicts
 
 # After editing Lua files, explicitly reload and check the configuration.
 hyprctl reload
 hyprctl configerrors
 
 # Save changes made through the dock UI back into dotfiles.
-python3 setup/omarchy-desktop.py capture-dock --dry-run
-python3 setup/omarchy-desktop.py capture-dock
+python3 setup/linux/omarchy/omarchy-desktop.py capture-dock --dry-run
+python3 setup/linux/omarchy/omarchy-desktop.py capture-dock
 git diff -- linux/omarchy/omarchy-desktop
 ```
 
@@ -368,11 +379,14 @@ yourself, and use `--skip-bash` for that arrangement.
 
 When the repository moves a stowed path, existing links still point at the old
 one. After you approve the setup and before Stow runs, bootstrap applies each
-migration in `setup/migrations/omarchy/` above the version this machine has
+migration in `setup/linux/omarchy/migrations/` above the version this machine has
 recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
 version 0). The dry run prints every planned relink and does not list those
 links as conflicts. Migration 0001 relinks the packages that moved into
 `shared/` and `linux/omarchy/`, including the hold-to-quit plugin, now in `linux/omarchy/plugins/`.
+Migration 0002 moved helper scripts into `scripts/shared/` and `scripts/macos/`.
+Omarchy has no links into them, so it has nothing to relink and only records
+the version.
 
 A migration replaces only links that point into this repository's old package
 paths and backs each one up under
@@ -381,8 +395,8 @@ and other links alone and reports them. If something does not match, it stops
 before any change and says what to fix. To run or preview it on its own:
 
 ```bash
-python3 setup/layout_migrations.py --dry-run
-python3 setup/layout_migrations.py
+python3 setup/linux/omarchy/layout_migrations.py --dry-run
+python3 setup/linux/omarchy/layout_migrations.py
 ```
 
 Desktop apply refuses to run while a migration is pending. A checkout older
@@ -425,12 +439,13 @@ made other edits. Installed packages remain installed.
 ## Validation
 
 ```bash
-python3 -m unittest discover -s setup -p 'test_omarchy_*.py'
+python3 -B -m unittest discover -s tests/linux/omarchy -t .
 ```
 
 Tests use temporary home directories, real GNU Stow, and stubbed package
 installers. On macOS, the fixtures emulate the Linux platform for bootstrap
 tests. The MIME association test uses real `xdg-mime` and is skipped when it is
 unavailable; the Stow integration tests are skipped when GNU Stow is absent.
-Tests do not install packages or change your live defaults. To include macOS
-package and skills-setup tests, use `-p 'test_*.py'` instead.
+Tests do not install packages or change your live defaults. To run every test,
+including the shared and macOS ones, use
+`python3 -B -m unittest discover -s tests -t .`.

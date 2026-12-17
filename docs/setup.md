@@ -22,9 +22,13 @@ conflicting configuration.
 
 ## Inspect before running
 
+`setup/bootstrap.sh` is a short wrapper. In a checkout it runs
+`setup/macos/bootstrap.sh`; without one it downloads that script from `main`
+and runs it. To read the full bootstrap first, download it directly:
+
 ```bash
 bootstrap_file="$(mktemp /tmp/pabu-dotfiles-bootstrap.XXXXXX)"
-curl -fsSL https://raw.githubusercontent.com/pabumake/dotfiles/main/setup/bootstrap.sh -o "$bootstrap_file"
+curl -fsSL https://raw.githubusercontent.com/pabumake/dotfiles/main/setup/macos/bootstrap.sh -o "$bootstrap_file"
 less "$bootstrap_file"
 /bin/bash "$bootstrap_file"
 ```
@@ -78,10 +82,10 @@ Additional installation paths have their own controls:
 | --- | --- | --- |
 | Standard Homebrew packages | `macos/Brewfile` | Every bootstrap; upgrades require `--upgrade` |
 | Trial Homebrew packages | `macos/Brewfile.trials` | Only with `--include-trials` |
-| ZMK Studio | `scripts/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
+| ZMK Studio | `scripts/macos/install-zmk-studio.sh` | Every bootstrap; existing apps are preserved unless `--upgrade` is supplied |
 | Herdr app | Official Homebrew `herdr-app` cask in `macos/Brewfile` | Apple Silicon only; installed during the standard package phase; app self-updates |
 | Menu-bar manager | Remembered Hidden Bar, Thaw, or None choice | Every bootstrap; change with `--menu-bar-manager` or `--switch-bar-manager` |
-| Shared agent skills | `scripts/setup-skills.sh` | When a supported agent CLI is detected; bypass with `--skip-skills` |
+| Shared agent skills | `scripts/shared/setup-skills.sh` | When a supported agent CLI is detected; bypass with `--skip-skills` |
 
 ### Taps
 
@@ -123,13 +127,15 @@ first; `--yes` accepts this ordinary prompt. Intel systems skip the cleanup
 because Vorssaint is unavailable there. Menu-bar providers retain their separate
 confirmed removal workflow.
 
-Retired tools are removed by `scripts/sunset.sh`, which every bootstrap runs
-during its cleanup phase (it also runs standalone). It uninstalls Cliamp's
-formula and removes the `bjarneo/cliamp` tap when no other installed package
-uses it, uninstalls the retired Herdr TUI formula and the Ghostty cask, and
-removes any stale Stow symlinks left in `~/.config` that still point into the
-repository's `sunset/` tree. Each step is idempotent, prompts before
-uninstalling, and honors `--dry-run` and `--yes`. User data and unrelated
+Retired tools are removed by `scripts/shared/sunset.sh`, which both bootstraps
+run (it also runs standalone). On macOS it uninstalls Cliamp's formula and
+removes the `bjarneo/cliamp` tap when no other installed package uses it, and
+uninstalls the retired Herdr TUI formula and the Ghostty cask, through
+`scripts/macos/sunset-packages.sh`. On both platforms it removes the stale Stow
+links of retired tools, such as `~/.config/herdr/config.toml`, but only links
+that resolve into this checkout's `sunset/` folder or the tool's old package
+folder. Each step is idempotent, prompts before uninstalling, and honors
+`--dry-run` and `--yes`. See [Archived packages](https://github.com/pabumake/dotfiles/blob/main/archived/README.md). User data and unrelated
 dependencies are retained. The retired packages' Stow folders live under
 `sunset/` in the repository.
 
@@ -149,7 +155,7 @@ recover from an unexpected process exit.
 
 SwipeAeroSpace comes from its project's `mediosz/tap` Homebrew tap. Bootstrap
 installs the cask, configures its three-finger workspace gesture through the
-separate `scripts/trackpad-gestures.sh` helper, and starts it with AeroSpace.
+separate `scripts/macos/trackpad-gestures.sh` helper, and starts it with AeroSpace.
 On Homebrew versions that enforce tap trust, bootstrap trusts only
 `mediosz/tap/swipeaerospace`, not every cask in the tap.
 
@@ -217,7 +223,7 @@ access when macOS requests it. The keyboard must already have firmware with
 Studio support enabled.
 
 To update the pinned release, change `VERSION` and `SHA256` in
-`scripts/install-zmk-studio.sh` after checking the official archive, then update
+`scripts/macos/install-zmk-studio.sh` after checking the official archive, then update
 the version documented here.
 
 ### Vorssaint settings
@@ -248,13 +254,13 @@ does not install its binary or GitHub CLI.
 
 Bootstrap detects Codex, Claude Code, OpenCode, and Hermes through `PATH`,
 user-local CLI locations, and the Apple Silicon and Intel Homebrew prefixes. If any is installed,
-`scripts/setup-skills.sh` runs the installer from
+`scripts/shared/setup-skills.sh` runs the installer from
 [pabumake/skills](https://github.com/pabumake/skills). The helper can also run
 separately from the rest of the macOS setup:
 
 ```bash
-/bin/bash scripts/setup-skills.sh --dry-run
-/bin/bash scripts/setup-skills.sh --repo-dir "$HOME/Documents/skills" --no-repo-update
+/bin/bash scripts/shared/setup-skills.sh --dry-run
+/bin/bash scripts/shared/setup-skills.sh --repo-dir "$HOME/Documents/skills" --no-repo-update
 ```
 
 The default checkout is `~/src/skills`. If it is absent, the helper reuses
@@ -278,8 +284,8 @@ symlinks, and executable bits. Ordinary runs retain imported skills. To preview
 and then migrate verified duplicates:
 
 ```bash
-/bin/bash scripts/setup-skills.sh --no-repo-update --dry-run --deduplicate-hermes-imports
-/bin/bash scripts/setup-skills.sh --no-repo-update --deduplicate-hermes-imports
+/bin/bash scripts/shared/setup-skills.sh --no-repo-update --dry-run --deduplicate-hermes-imports
+/bin/bash scripts/shared/setup-skills.sh --no-repo-update --deduplicate-hermes-imports
 ```
 
 Migration moves identical ordinary directories from `skills/claude-code-imports`
@@ -297,14 +303,14 @@ status; local links already created remain applied.
 
 ## Impeccable design skill
 
-After the shared skills, bootstrap runs `scripts/setup-impeccable.sh`. It installs
+After the shared skills, bootstrap runs `scripts/shared/setup-impeccable.sh`. It installs
 [Impeccable](https://impeccable.style) once, in `~/.agents/skills/impeccable`,
 which Codex, OpenCode and Hermes read. `~/.claude/skills/impeccable` is a link to
 that copy. The helper can also run on its own:
 
 ```bash
-/bin/bash scripts/setup-impeccable.sh --dry-run
-/bin/bash scripts/setup-impeccable.sh --upgrade
+/bin/bash scripts/shared/setup-impeccable.sh --dry-run
+/bin/bash scripts/shared/setup-impeccable.sh --upgrade
 ```
 
 The installer generates a copy per tool, but they differ only in fallback paths
@@ -377,11 +383,13 @@ the path it creates below the home directory:
 ### Layout migrations
 
 When the repository moves a stowed path, existing links still point at the old
-one. Before Stow, bootstrap runs `setup/layout-migrations.sh`, which applies
-each migration in `setup/migrations/macos/` above the version this Mac has
+one. Before Stow, bootstrap runs `setup/macos/layout-migrations.sh`, which applies
+each migration in `setup/macos/migrations/` above the version this Mac has
 recorded in `~/.local/state/pabu-dotfiles/layout-version` (a missing file means
 version 0). Migration 0001 relinks the packages that moved into `shared/` and
-`macos/`. On a Mac, Stow links whole folders, so the Herdr app writes runtime
+`macos/`. Migration 0002 relinks `~/src/archive/migrate-stale-projects.sh` to
+the archive utility, which moved to `scripts/macos/`; the link keeps its
+absolute form. On a Mac, Stow links whole folders, so the Herdr app writes runtime
 files into the checkout; the migration moves those leftovers to the new folder.
 
 A migration replaces only links that point into this repository's old package
@@ -391,8 +399,8 @@ and other links alone and reports them. If something does not match, it stops
 before any change and says what to fix. To run or preview it on its own:
 
 ```bash
-./setup/layout-migrations.sh --dry-run
-./setup/layout-migrations.sh
+./setup/macos/layout-migrations.sh --dry-run
+./setup/macos/layout-migrations.sh
 ```
 
 A checkout older than the recorded version is an error: update the checkout
@@ -591,8 +599,8 @@ To initialize or inspect only the vault without running the package/bootstrap
 phases:
 
 ```bash
-/bin/bash scripts/setup-obsidian-llm-wiki.sh --vault /path/to/vault --dry-run
-/bin/bash scripts/setup-obsidian-llm-wiki.sh --vault /path/to/vault --yes
+/bin/bash scripts/shared/setup-obsidian-llm-wiki.sh --vault /path/to/vault --dry-run
+/bin/bash scripts/shared/setup-obsidian-llm-wiki.sh --vault /path/to/vault --yes
 ```
 
 The helper creates the human capture folder `01-inbox` and the agent inbox,
@@ -604,7 +612,7 @@ other values and backs up the original. An existing new-note folder, such as one
 baseline vault already sets, leaves `app.json` unchanged. It does not import documents, run models, change sync settings,
 install another sync service, or publish anything.
 
-Templates are in `setup/obsidian-llm-wiki`. Existing instruction files that differ
+Templates are in `setup/shared/obsidian-llm-wiki`. Existing instruction files that differ
 are preserved with a printed comparison. Matching files are adopted. Files last
 written by setup can be updated on later runs only while their content still
 matches the recorded applied hash. Local refinements stay intact. The helper
@@ -629,19 +637,19 @@ executable presence establishes connectivity. File-based wiki work remains usabl
 Run the isolated tests with:
 
 ```bash
-python3 -B -m unittest discover -s setup -p 'test_obsidian_llm_wiki.py'
-python3 -B -m unittest discover -s setup -p 'test_skills_setup.py'
+python3 -B -m unittest tests.shared.test_obsidian_llm_wiki
+python3 -B -m unittest tests.shared.test_skills_setup
 ```
 
 ## Obsidian CLI access from agents on macOS
 
 The optional `--obsidian-llm-wiki` bootstrap phase also runs
-`scripts/setup-obsidian-agent-access.sh`. To configure access separately:
+`scripts/macos/setup-obsidian-agent-access.sh`. To configure access separately:
 
 ```bash
 cd ~/src/dotfiles
-bash scripts/setup-obsidian-agent-access.sh --dry-run
-bash scripts/setup-obsidian-agent-access.sh
+bash scripts/macos/setup-obsidian-agent-access.sh --dry-run
+bash scripts/macos/setup-obsidian-agent-access.sh
 codex --profile obsidian --cd /path/to/vault
 ```
 

@@ -2,12 +2,12 @@
 
 `template.svg` is the shared 1024×1536 card frame. The generated SVG sources
 in this directory and the PNG files one directory above are rebuilt from the
-key data in `scripts/render-shortcut-cards.mjs`.
+key data in `scripts/macos/render-shortcut-cards.mjs`.
 
 From the repository root:
 
 ```bash
-node scripts/render-shortcut-cards.mjs
+node scripts/macos/render-shortcut-cards.mjs
 ```
 
 The renderer requires `resvg` and `imagemagick-full`, both included in the

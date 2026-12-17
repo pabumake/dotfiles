@@ -12,7 +12,8 @@ which link into `$HOME`:
 | `shared/` | Cross-platform Stow packages |
 | `macos/` | macOS Stow packages, app settings for Hidden Bar, Thaw, and Vorssaint, and the Brewfiles |
 | `linux/omarchy/` | Omarchy Stow packages, shell plugins in `plugins/`, and the Input Remapper preset |
-| `setup/`, `scripts/` | Bootstraps, layout migrations, and helpers |
+| `setup/`, `scripts/` | Bootstraps, layout migrations, and helpers, in the same `shared/`, `macos/`, and `linux/omarchy/` folders |
+| `tests/` | Tests for both platforms, in the same folders |
 | `docs/`, `archived/`, `sunset/`, `wallpapers/` | Guides, retired and legacy files, wallpapers |
 
 Another Linux distribution gets its own `linux/<distribution>/` folder beside
@@ -33,8 +34,8 @@ existing machines; see [Setup](docs/setup.md#layout-migrations) and
 | `shared/starship` | Both | Shell prompt |
 | `shared/yazi` | Both | Terminal file management with rich previews |
 | `shared/gh-manager` | Both | GitHub Manager configuration; binary installed separately |
-| `shared/claude` | macOS, Omarchy | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/claude-settings.sh` |
-| `shared/codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/codex-settings.sh` |
+| `shared/claude` | macOS, Omarchy | Claude Code status line script (Hack Nerd Font icons); bootstrap merges its `statusLine` entry into `~/.claude/settings.json` via `scripts/shared/claude-settings.sh` |
+| `shared/codex` | macOS, Omarchy | Codex status line provider matching the Claude one; bootstrap enables the experimental `tui_extensions_statusline` feature, registers the `pabu-statusline` MCP server, and selects it via `scripts/shared/codex-settings.sh` |
 | `linux/omarchy/omarchy-bash` | Omarchy | Bash overlay loaded after Omarchy defaults |
 | `linux/omarchy/omarchy-desktop` | Omarchy | Hyprland bindings, monitors, keyboard layout, and shell plugin list |
 | `linux/omarchy/plugins/pabu.hold-to-quit` | Omarchy | The shell plugin behind Super+Q; each folder in `linux/omarchy/plugins/` links into `~/.config/omarchy/plugins/<id>/` |
@@ -44,8 +45,10 @@ The bootstraps select the packages for their platform. The legacy
 `archived/bash/.bashrc` is not installed by either bootstrap. Menu-bar preferences and the optional
 Input Remapper preset use separate helpers rather than Stow. The `cliamp`,
 `ghostty`, and `herdr` (TUI) stow packages are retired on all platforms, moved
-under `sunset/`, and no longer installed by either bootstrap; the cleanup phase
-delegates removal of the packages and stale symlinks to `scripts/sunset.sh`. The
+under `sunset/`, and no longer installed by either bootstrap. Both bootstraps
+run `scripts/shared/sunset.sh`, which removes their stale Stow links and, on
+macOS, their Homebrew packages; the Omarchy bootstrap removes the pacman
+packages itself. The
 Herdr desktop app is installed through the official Homebrew `herdr-app` cask
 on Apple Silicon Macs and its official installer on Omarchy. The Omarchy
 bootstrap still installs the Ghostty application, with Omarchy's own config, so
@@ -158,16 +161,19 @@ in the [setup guide](docs/setup.md#enable-github-pages).
 
 ## Validation
 
-Run the bootstrap tests from the repository root:
+Run every test from the repository root:
 
 ```bash
-python3 -m unittest discover -s setup -p 'test_*.py'
+python3 -B -m unittest discover -s tests -t .
 ```
 
-Tests use temporary directories and stubbed package managers. GNU Stow is
-required for the Omarchy integration tests; the MIME association test also
-requires `xdg-mime`. Missing tools cause those tests to be skipped. The tests
-do not install applications or change live desktop preferences.
+Tests live in `tests/shared/`, `tests/macos/`, and `tests/linux/omarchy/`; see
+[tests/README.md](tests/README.md). They use temporary directories and stubbed
+package managers. GNU Stow is required for the Stow and layout migration
+tests, and the MIME association test requires `xdg-mime`. The archive utility
+test runs only on macOS with zsh and Homebrew's rsync. Missing tools cause
+those tests to be skipped. The tests do not install applications or change
+live desktop preferences.
 
 ## Thanks
 

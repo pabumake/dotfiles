@@ -12,8 +12,8 @@ separate purge command verifies the finalized NAS copy again.
 The canonical script and configuration live in the dotfiles repository:
 
 ```text
-~/src/dotfiles/scripts/migrate-stale-projects.sh
-~/src/dotfiles/scripts/migrate-stale-projects.conf
+~/src/dotfiles/scripts/macos/migrate-stale-projects.sh
+~/src/dotfiles/scripts/macos/migrate-stale-projects.conf
 ```
 
 The dotfiles bootstrap creates this convenience link:
@@ -21,6 +21,9 @@ The dotfiles bootstrap creates this convenience link:
 ```text
 ~/src/archive/migrate-stale-projects.sh
 ```
+
+Layout migration 0002 moves an existing link from the script's old path,
+`scripts/migrate-stale-projects.sh`, to the new one.
 
 ## Safety model
 
@@ -49,7 +52,7 @@ input before it removes the exact direct child under `SOURCE_ROOT`.
 ## Configuration
 
 The default configuration is
-`~/src/dotfiles/scripts/migrate-stale-projects.conf`. Set
+`~/src/dotfiles/scripts/macos/migrate-stale-projects.conf`. Set
 `ARCHIVE_MIGRATION_CONFIG` to test another configuration.
 
 The file uses allowlisted `KEY=VALUE` entries. Do not use shell expressions,
@@ -118,5 +121,8 @@ not access the NAS or contact Forgejo or GitHub.
 
 ```bash
 cd ~/src/dotfiles
-/bin/bash scripts/tests/migrate-stale-projects.test.sh
+/bin/bash tests/macos/migrate-stale-projects.test.sh
 ```
+
+The full test command, `python3 -B -m unittest discover -s tests -t .`, runs
+it too on a Mac with zsh and Homebrew's rsync.

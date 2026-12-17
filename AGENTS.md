@@ -23,11 +23,18 @@ or project names, account names, sync services in use, tokens or keys.
 ## Setup changes
 
 Route installs and machine configuration through `setup/` and `scripts/` so
-another machine can reproduce them. Every helper supports `--dry-run`; preview
-before applying. Run the Python tests with:
+another machine can reproduce them. Both follow the platform layout:
+`setup/macos/` and `setup/linux/omarchy/` hold each bootstrap and its layout
+migrations, `scripts/macos/` holds macOS helpers, and `shared/` folders hold
+code both platforms use. `setup/bootstrap.sh` (macOS) and
+`setup/bootstrap-omarchy.sh` are the published entry points and stay where
+they are. Every helper supports `--dry-run`; preview before applying.
+
+Tests live in `tests/`, mirrored by platform (`tests/shared/`, `tests/macos/`,
+`tests/linux/omarchy/`). Run all of them from the repository root with:
 
 ```bash
-python3 -B -m unittest discover -s setup -p 'test_*.py'
+python3 -B -m unittest discover -s tests -t .
 ```
 
 ## Layout migrations
@@ -38,9 +45,12 @@ a layout migration, so machines with links into the old path move cleanly.
 - Raise `setup/layout-version` by one. Number the migration with the new
   version: `NNNN-short-name`.
 - Write one script per OS, in that OS's bootstrap language:
-  `setup/migrations/macos/NNNN-name.sh` (Bash 3.2, sourcing `lib.sh`) and
-  `setup/migrations/omarchy/NNNN-name.py` (using `layout_migrations.py`).
-  Declare the moves; the engines plan, back up, and relink.
+  `setup/macos/migrations/NNNN-name.sh` (Bash 3.2, sourcing `lib.sh`) and
+  `setup/linux/omarchy/migrations/NNNN-name.py` (using `layout_migrations.py`).
+  Declare the moves; the engines plan, back up, and relink. In the macOS
+  engine, `layout_move` moves a Stow package path and `layout_link` moves a
+  file that bootstrap links once outside Stow. Every version needs a script
+  on each OS, even one with nothing to move.
 - Replace only symlinks that resolve into this repository's old paths. Leave
   regular files, directories, and other links in place and report them.
 - On any mismatch, stop before the first change with a message that says what
@@ -51,5 +61,5 @@ a layout migration, so machines with links into the old path move cleanly.
 - Make it idempotent: a second run changes nothing. The runners record the
   version only after a migration succeeds and refuse a checkout older than the
   machine.
-- Test it in `setup/test_layout_migrations.py` against a home stowed from the
-  old layout.
+- Test it in `tests/shared/test_layout_migrations.py` against a home stowed
+  from the old layout.
