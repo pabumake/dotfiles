@@ -320,10 +320,11 @@ installation uses the upstream version available then; update explicitly with:
 omarchy plugin update rosakodu.dock
 omarchy plugin update n0d3x.input-language
 omarchy plugin update air.workspaces
+omarchy plugin update ipkalid.settings
 ```
 
-`plugins.json` contains a `plugins` array. Each entry specifies `id`, `url`,
-`section` (`left`, `center`, or `right`), and optionally `before` (another widget
+`plugins.json` contains a `plugins` array. Each entry specifies `id` and `url`.
+Bar widgets also specify `section` (`left`, `center`, or `right`), and optionally `before` (another widget
 ID in that section). A `cargo_binary` field requests a local release build
 using Cargo.lock before enablement. Setup manages `rosakodu.dock` in the center and
 [`n0d3x.input-language`](https://github.com/n0d3xt-max/n0d3x.input-language)
@@ -334,6 +335,14 @@ on the left (Omarchy replaces its stock workspace widget automatically), and
 on the right before the input-language widget.
 Add future bar plugins to this list and rerun
 bootstrap or desktop apply.
+
+Services use `"kind": "service"` and omit bar placement.
+[Settings](https://plugins.omarchy.org/plugin.html?id=ipkalid.settings)
+runs as a service that builds the app in the background and adds **Settings**
+to the launcher. Bootstrap installs GCC, Make, the required Qt 6 packages,
+and `squashfs-tools`. To check the build, run
+`~/.config/omarchy/plugins/ipkalid.settings/plugin/install --status`.
+Once it reports `current`, you can also launch the app with `omasettings`.
 
 Security Sentinel requires a locally built `sentinel-engine`. Bootstrap installs
 Rust when Cargo is unavailable and the engine needs building; it also ensures

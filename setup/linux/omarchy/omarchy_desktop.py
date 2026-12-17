@@ -156,7 +156,10 @@ class Desktop:
             if plugin_id in ids:
                 raise RuntimeError(f'Duplicate plugin ID: {plugin_id}')
             ids.add(plugin_id)
-            if plugin.get('section') not in ('left', 'center', 'right'):
+            if plugin.get('kind') == 'service':
+                if 'section' in plugin or 'before' in plugin:
+                    raise RuntimeError(f'Service plugins cannot have bar placement: {plugin_id}')
+            elif plugin.get('kind', 'widget') != 'widget' or plugin.get('section') not in ('left', 'center', 'right'):
                 raise RuntimeError(f'Expected a valid bar section for {plugin_id}.')
             if not isinstance(plugin.get('url'), str) or not plugin['url'].startswith('https://'):
                 raise RuntimeError('Expected an HTTPS plugin repository URL.')
@@ -238,6 +241,12 @@ class Desktop:
             if origin.removesuffix('.git').rstrip('/') != plugin['url'].removesuffix('.git').rstrip('/'):
                 raise RuntimeError(f'Existing plugin has a different origin: {origin}')
             command('omarchy', 'plugin', 'validate', str(plugin_dir))
+        binary = plugin.get('cargo_binary')
+        build = bool(binary and not os.access(plugin_dir / binary, os.X_OK))
+        placement, enable = self.bar_placement(plugin) if 'section' in plugin else ([], install)
+        return {'plugin': plugin, 'install': install, 'enable': enable, 'placement': placement, 'build': build}
+
+    def bar_placement(self, plugin):
         placement = ['--section', plugin['section']]
         entries = self.shell['bar']['layout'][plugin['section']]
         anchor = plugin.get('before')
@@ -251,9 +260,7 @@ class Desktop:
             placement += ['--index', str(index)]
         desired.insert(index, plugin['id'])
         enable = occurrences != 1 or ids != desired
-        binary = plugin.get('cargo_binary')
-        build = bool(binary and not os.access(plugin_dir / binary, os.X_OK))
-        return {'plugin': plugin, 'install': install, 'enable': enable, 'placement': placement, 'build': build}
+        return placement, enable
 
     def apply(self, backup=None):
         backup = backup or Backups(self.home)
@@ -294,9 +301,10 @@ class Desktop:
         actual = read_json(self.shell_path)
         catalog = json.loads(command('omarchy', 'plugin', 'list', '--json'))
         for plugin in self.plugins:
-            entries = actual['bar']['layout'][plugin['section']]
-            if not any(entry.get('id') == plugin['id'] for entry in entries):
-                raise RuntimeError(f'Plugin enablement verification failed: {plugin["id"]}')
+            if 'section' in plugin:
+                entries = actual['bar']['layout'][plugin['section']]
+                if not any(entry.get('id') == plugin['id'] for entry in entries):
+                    raise RuntimeError(f'Plugin enablement verification failed: {plugin["id"]}')
             if not any(p.get('id') == plugin['id'] and p.get('enabled') for p in catalog):
                 raise RuntimeError(f'The running shell does not report {plugin["id"]} as enabled.')
         for plugin_id in LOCAL_PLUGINS:

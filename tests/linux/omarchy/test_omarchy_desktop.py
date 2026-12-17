@@ -101,7 +101,8 @@ class DesktopTests(unittest.TestCase):
         self.manager.apply()
         self.assertEqual(before, self.snapshot())
         installs = [call for call in self.calls if call[:3] == ('omarchy', 'plugin', 'add')]
-        self.assertEqual(len(installs), 4)
+        self.assertEqual(len(installs), 5)
+        self.assertEqual(self.calls.count(('omarchy', 'plugin', 'enable', 'ipkalid.settings')), 1)
         self.assertNotIn('--enable', installs[0])
         builds = [call for call in self.calls if call[0] == 'cargo']
         self.assertEqual(len(builds), 1)
@@ -122,7 +123,7 @@ class DesktopTests(unittest.TestCase):
         enables = [call[3] for call in self.calls if call[:3] == ('omarchy', 'plugin', 'enable')]
         self.assertEqual(installs, [p['url'] for p in self.plugins[1:]])
         self.assertEqual(enables, ['n0d3x.input-language', 'air.workspaces', 'ozdil.security-sentinel',
-                                   'pabu.hold-to-quit'])
+                                   'ipkalid.settings', 'pabu.hold-to-quit'])
 
     def test_build_failure_does_not_enable_plugins(self):
         self.manager.preflight(live=False)

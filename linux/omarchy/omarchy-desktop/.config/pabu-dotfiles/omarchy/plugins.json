@@ -22,6 +22,11 @@
       "section": "right",
       "before": "n0d3x.input-language",
       "cargo_binary": "sentinel-engine"
+    },
+    {
+      "id": "ipkalid.settings",
+      "url": "https://github.com/ipkalid/omarchy-settings.git",
+      "kind": "service"
     }
   ]
 }

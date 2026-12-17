@@ -60,7 +60,7 @@ class BootstrapTests(unittest.TestCase):
         self.command("herdr", "exit 0")
         self.command("omarchy-default-dictation", "echo handy")
         self.command("hyprctl", "exit 0")
-        self.command("git", 'case "$2" in *ozdil.security-sentinel) echo https://github.com/ozdil/omarchy-security-sentinel.git ;; *air.workspaces) echo https://github.com/airenare/omarchy-workspaces-by-monitor.git ;; *n0d3x.input-language) echo https://github.com/n0d3xt-max/n0d3x.input-language.git ;; *) echo https://github.com/rosakodu/omarchy-dock.git ;; esac')
+        self.command("git", 'case "$2" in *ipkalid.settings) echo https://github.com/ipkalid/omarchy-settings.git ;; *ozdil.security-sentinel) echo https://github.com/ozdil/omarchy-security-sentinel.git ;; *air.workspaces) echo https://github.com/airenare/omarchy-workspaces-by-monitor.git ;; *n0d3x.input-language) echo https://github.com/n0d3xt-max/n0d3x.input-language.git ;; *) echo https://github.com/rosakodu/omarchy-dock.git ;; esac')
         (self.omarchy / "config/hypr").mkdir(parents=True)
         for name in ("bindings.lua", "monitors.lua", "input.lua"):
             (self.omarchy / "config/hypr" / name).write_text("-- defaults\n")
@@ -70,6 +70,9 @@ class BootstrapTests(unittest.TestCase):
         plugin = self.home / '.config/omarchy/plugins/n0d3x.input-language'
         plugin.mkdir()
         (plugin / 'manifest.json').write_text('{"id":"n0d3x.input-language"}')
+        plugin = self.home / '.config/omarchy/plugins/ipkalid.settings'
+        plugin.mkdir(parents=True)
+        (plugin / 'manifest.json').write_text('{"id":"ipkalid.settings","kinds":["service"]}')
         plugin = self.home / '.config/omarchy/plugins/air.workspaces'
         plugin.mkdir()
         (plugin / 'manifest.json').write_text('{"id":"air.workspaces"}')
@@ -102,7 +105,7 @@ class BootstrapTests(unittest.TestCase):
 
     def command(self, name, body):
         if name == "omarchy":
-            body = 'case "$*" in "plugin validate "*) exit 0 ;; "plugin list --json") echo \'[{"id":"rosakodu.dock","enabled":true},{"id":"n0d3x.input-language","enabled":true},{"id":"air.workspaces","enabled":true},{"id":"ozdil.security-sentinel","enabled":true},{"id":"pabu.hold-to-quit","enabled":true}]\'; exit 0 ;; esac\n' + body
+            body = 'case "$*" in "plugin validate "*) exit 0 ;; "plugin list --json") echo \'[{"id":"rosakodu.dock","enabled":true},{"id":"n0d3x.input-language","enabled":true},{"id":"air.workspaces","enabled":true},{"id":"ozdil.security-sentinel","enabled":true},{"id":"ipkalid.settings","enabled":true},{"id":"pabu.hold-to-quit","enabled":true}]\'; exit 0 ;; esac\n' + body
         path = self.bin / name
         path.write_text("#!/bin/bash\n" + body + "\n")
         path.chmod(0o755)

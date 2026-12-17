@@ -243,6 +243,9 @@ def main():
         dependencies.append("rust")
     if any(plugin['id'] == "ozdil.security-sentinel" for plugin in desktop.plugins):
         dependencies += ["libnotify", "networkmanager", "zenity", "pacman-contrib"]
+    if any(plugin['id'] == "ipkalid.settings" for plugin in desktop.plugins):
+        dependencies += ["gcc", "make", "qt6-base", "qt6-declarative", "qt6-wayland",
+                         "qt6-imageformats", "squashfs-tools"]
     # Omarchy manages development runtimes with mise; keep an available Node.
     if not shutil.which("node"):
         dependencies += ["nodejs", "npm"]
