@@ -1189,6 +1189,10 @@ if [ "$OBSIDIAN_LLM_WIKI" -eq 1 ]; then
 fi
 
 configure_archive_migration_link
+# The NAS share and Git hosts are personal, so they stay out of the repository.
+archive_config="${XDG_CONFIG_HOME:-${HOME}/.config}/pabu-dotfiles/migrate-stale-projects.conf"
+[ -f "${archive_config}" ] || \
+  note "Before the first archive, run ~/src/archive/migrate-stale-projects.sh configure to enter the NAS share and Git hosts."
 
 if [ "${WITH_HUSHLOGIN}" -eq 1 ]; then
   heading "Login message"

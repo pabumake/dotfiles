@@ -31,8 +31,7 @@ MACOS_MOVES = [*((f'shared/{name}', name) for name in SHARED),
 # Files that moved in layout 2, as (path now, path at layout 0 and 1). Only
 # macOS links one of them, the archive utility.
 ARCHIVE = 'src/archive/migrate-stale-projects.sh'
-SCRIPT_MOVES = [('scripts/macos/migrate-stale-projects.sh', 'scripts/migrate-stale-projects.sh'),
-                ('scripts/macos/migrate-stale-projects.conf', 'scripts/migrate-stale-projects.conf')]
+SCRIPT_MOVES = [('scripts/macos/migrate-stale-projects.sh', 'scripts/migrate-stale-projects.sh')]
 LATEST = int((REPO / 'setup/layout-version').read_text())
 
 

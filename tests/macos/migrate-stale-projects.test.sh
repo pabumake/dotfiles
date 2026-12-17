@@ -213,6 +213,102 @@ test_config_rejects_filesystem_root_as_source() {
   fi
 }
 
+run_configure() {
+  local config="$1"
+  shift
+  printf '%s\n' "$@" | ARCHIVE_MIGRATION_CONFIG="${config}" /bin/zsh "${SCRIPT_UNDER_TEST}" configure
+}
+
+test_configure_writes_answers_and_derived_defaults() {
+  local fixture="${TEST_ROOT}/configure"
+  local config="${fixture}/settings/archive.conf"
+  mkdir -p "${fixture}"
+  # Answers: NAS URL, then defaults for mount point, archive folder, staging
+  # folder and rsync, and one custom remote host list.
+  run_configure "${config}" "smb://nas.example.invalid/archive" "" "" "" "github.com,git.example.invalid" "" \
+    >/dev/null 2>&1 || fail "configure should accept a share URL and default answers"
+  grep -qx 'NAS_URL=smb://nas.example.invalid/archive' "${config}" || fail "configure should save NAS_URL"
+  grep -qx 'TARGET_MOUNT_ROOT=/Volumes/archive' "${config}" || fail "configure should derive the mount point"
+  grep -qx 'TARGET_ROOT=/Volumes/archive/project-archive' "${config}" || fail "configure should derive the archive folder"
+  grep -qx 'SOURCE_ROOT=~/src/archive' "${config}" || fail "configure should keep the default staging folder"
+  grep -qx 'ALLOWED_REMOTE_MARKERS=github.com,git.example.invalid' "${config}" || fail "configure should save remote hosts"
+  assert_eq "600" "$(stat -f '%Lp' "${config}")" "configure should write a private file"
+}
+
+test_configure_keeps_existing_values_as_defaults() {
+  local fixture="${TEST_ROOT}/reconfigure"
+  local before
+  mkdir -p "${fixture}/source" "${fixture}/target"
+  write_config "${fixture}"
+  before="$(grep -v '^#' "${fixture}/archive.conf" | grep -v '^NAS_URL=' | LC_ALL=C sort)"
+  run_configure "${fixture}/archive.conf" "" "" "" "" "" "" >/dev/null 2>&1 || \
+    fail "configure should accept the existing values"
+  assert_eq "${before}" "$(grep -v '^#' "${fixture}/archive.conf" | grep -v '^NAS_URL=' | LC_ALL=C sort)" \
+    "configure should keep existing values when every answer is empty"
+}
+
+test_configure_dry_run_writes_nothing() {
+  local fixture="${TEST_ROOT}/configure-dry-run"
+  local output
+  mkdir -p "${fixture}"
+  output="$(printf '%s\n' "smb://nas.example.invalid/share" "" "" "" "" "" | \
+    ARCHIVE_MIGRATION_CONFIG="${fixture}/archive.conf" /bin/zsh "${SCRIPT_UNDER_TEST}" configure --dry-run 2>/dev/null)" || \
+    fail "configure --dry-run should succeed"
+  [[ ! -e "${fixture}/archive.conf" ]] || fail "configure --dry-run must not write the file"
+  [[ "${output}" == *"NAS_URL=smb://nas.example.invalid/share"* ]] || fail "configure --dry-run should print the file"
+}
+
+test_configure_rejects_a_password_in_the_url() {
+  local fixture="${TEST_ROOT}/configure-password"
+  local errors
+  mkdir -p "${fixture}"
+  if errors="$(run_configure "${fixture}/archive.conf" "smb://me:secret@nas.example.invalid/share" "" "" "" "" "" 2>&1 >/dev/null)"; then
+    fail "configure should reject a password in NAS_URL"
+  fi
+  [[ "${errors}" == *"password"* ]] || fail "the error should explain the password rule"
+  [[ ! -e "${fixture}/archive.conf" ]] || fail "a rejected configuration must not be written"
+}
+
+test_missing_config_names_configure() {
+  local fixture="${TEST_ROOT}/missing-config"
+  local errors
+  mkdir -p "${fixture}"
+  if errors="$(ARCHIVE_MIGRATION_CONFIG="${fixture}/absent.conf" /bin/zsh "${SCRIPT_UNDER_TEST}" list 2>&1 </dev/null)"; then
+    fail "list should fail without a configuration"
+  fi
+  [[ "${errors}" == *"configure"* ]] || fail "the error should point at the configure command"
+}
+
+test_unmounted_target_without_url_explains_nas_url() {
+  local fixture="${TEST_ROOT}/no-url"
+  local errors
+  mkdir -p "${fixture}/source" "${fixture}/target"
+  write_config "${fixture}"
+  perl -pi -e 's#^REQUIRE_MOUNT=.*#REQUIRE_MOUNT=1#' "${fixture}/archive.conf"
+  if errors="$(ARCHIVE_MIGRATION_CONFIG="${fixture}/archive.conf" /bin/zsh "${SCRIPT_UNDER_TEST}" mount 2>&1)"; then
+    fail "mount should fail when the target is not mounted and NAS_URL is empty"
+  fi
+  [[ "${errors}" == *"NAS_URL"* ]] || fail "the error should mention NAS_URL"
+}
+
+test_mount_asks_macos_to_mount_the_share() {
+  local fixture="${TEST_ROOT}/mount"
+  local fake="${fixture}/osascript"
+  mkdir -p "${fixture}/source" "${fixture}/target"
+  write_config "${fixture}"
+  perl -pi -e 's#^REQUIRE_MOUNT=.*#REQUIRE_MOUNT=1#' "${fixture}/archive.conf"
+  printf 'NAS_URL=smb://nas.example.invalid/share\n' >> "${fixture}/archive.conf"
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" > "%s"\n' "${fixture}/osascript.log" > "${fake}"
+  chmod +x "${fake}"
+  # The fake mounts nothing, so mount must report that the share is missing.
+  if ARCHIVE_MIGRATION_OSASCRIPT="${fake}" ARCHIVE_MIGRATION_CONFIG="${fixture}/archive.conf" \
+    /bin/zsh "${SCRIPT_UNDER_TEST}" mount >/dev/null 2>&1; then
+    fail "mount should fail when the share does not appear at the mount point"
+  fi
+  assert_eq '-e mount volume "smb://nas.example.invalid/share"' "$(cat "${fixture}/osascript.log")" \
+    "mount should ask macOS to mount NAS_URL"
+}
+
 test_list_shows_only_project_directories
 printf 'PASS: list shows only project directories\n'
 test_plan_accepts_a_clean_project_with_a_pushed_remote
@@ -233,3 +329,17 @@ test_plan_accepts_an_unversioned_archive_project
 printf 'PASS: plan accepts an unversioned archive project\n'
 test_config_rejects_filesystem_root_as_source
 printf 'PASS: configuration rejects filesystem root as source\n'
+test_configure_writes_answers_and_derived_defaults
+printf 'PASS: configure writes answers and derived defaults\n'
+test_configure_keeps_existing_values_as_defaults
+printf 'PASS: configure keeps existing values as defaults\n'
+test_configure_dry_run_writes_nothing
+printf 'PASS: configure --dry-run writes nothing\n'
+test_configure_rejects_a_password_in_the_url
+printf 'PASS: configure rejects a password in the URL\n'
+test_missing_config_names_configure
+printf 'PASS: a missing configuration names configure\n'
+test_unmounted_target_without_url_explains_nas_url
+printf 'PASS: an unmounted target without a URL explains NAS_URL\n'
+test_mount_asks_macos_to_mount_the_share
+printf 'PASS: mount asks macOS to mount the share\n'

@@ -3,14 +3,19 @@
 set -eu
 setopt pipe_fail
 
-SCRIPT_DIR="${0:A:h}"
-CONFIG_FILE="${ARCHIVE_MIGRATION_CONFIG:-${SCRIPT_DIR}/migrate-stale-projects.conf}"
+# The configuration holds this machine's NAS and Git hosts, so it lives outside
+# the repository. `configure` asks for each value and writes it.
+CONFIG_FILE="${ARCHIVE_MIGRATION_CONFIG:-${XDG_CONFIG_HOME:-${HOME}/.config}/pabu-dotfiles/migrate-stale-projects.conf}"
+# Tests replace osascript to check the mount request without a NAS.
+OSASCRIPT_BIN="${ARCHIVE_MIGRATION_OSASCRIPT:-/usr/bin/osascript}"
 
-SOURCE_ROOT="${HOME}/src/archive"
-TARGET_ROOT="/Volumes/datastore0/project-archive"
-TARGET_MOUNT_ROOT="/Volumes/datastore0"
+SOURCE_ROOT="~/src/archive"
+NAS_URL=""
+TARGET_MOUNT_ROOT=""
+TARGET_ROOT=""
 RSYNC_BIN="/opt/homebrew/bin/rsync"
-ALLOWED_REMOTE_MARKERS="github.com,git.cloud.pbmk.net"
+[[ -x "${RSYNC_BIN}" || ! -x /usr/local/bin/rsync ]] || RSYNC_BIN="/usr/local/bin/rsync"
+ALLOWED_REMOTE_MARKERS="github.com"
 MIN_FREE_BYTES="5368709120"
 REQUIRE_MOUNT="1"
 
@@ -24,12 +29,21 @@ usage() {
 Usage: migrate-stale-projects.sh <command> [project]
 
 Commands:
+  configure [--dry-run] Ask for the NAS share, folders, and Git hosts, and save them
+  mount [--dry-run]    Mount the NAS share from NAS_URL if it is not mounted
   list                 List locally staged archive projects
   plan <project>       Check and print the proposed archive transfer
   migrate <project>    Copy, verify, and finalize a NAS archive
   verify <project>     Compare a staged project with its finalized NAS archive
   purge <project>      Reverify and permanently remove the staged Mac copy
+
+Configuration: ~/.config/pabu-dotfiles/migrate-stale-projects.conf, or the file
+named by ARCHIVE_MIGRATION_CONFIG.
 USAGE
+}
+
+note() {
+  print -u2 -r -- "$1"
 }
 
 expand_home() {
@@ -41,10 +55,8 @@ expand_home() {
   fi
 }
 
-load_config() {
+read_config() {
   local key value
-  [[ -f "${CONFIG_FILE}" ]] || die "Configuration file not found: ${CONFIG_FILE}"
-
   while IFS='=' read -r key value || [[ -n "${key}${value}" ]]; do
     key="${key%$'\r'}"
     value="${value%$'\r'}"
@@ -52,6 +64,7 @@ load_config() {
     [[ "${key}" != *[^A-Z0-9_]* ]] || die "Invalid configuration key: ${key}"
     case "${key}" in
       SOURCE_ROOT) SOURCE_ROOT="${value}" ;;
+      NAS_URL) NAS_URL="${value}" ;;
       TARGET_ROOT) TARGET_ROOT="${value}" ;;
       TARGET_MOUNT_ROOT) TARGET_MOUNT_ROOT="${value}" ;;
       RSYNC_BIN) RSYNC_BIN="${value}" ;;
@@ -61,7 +74,23 @@ load_config() {
       *) die "Unknown configuration key: ${key}" ;;
     esac
   done < "${CONFIG_FILE}"
+}
 
+validate_nas_url() {
+  local authority
+  [[ -n "${NAS_URL}" ]] || return 0
+  [[ "${NAS_URL}" == (smb|afp|nfs|cifs)://?* ]] || die "NAS_URL must start with smb://, afp://, nfs://, or cifs://"
+  [[ "${NAS_URL}" != *[[:space:]\"\\]* ]] || die "NAS_URL must not contain spaces, quotes, or backslashes; write a space as %20"
+  authority="${NAS_URL#*://}"
+  authority="${authority%%/*}"
+  [[ "${authority}" != *:*@* ]] || \
+    die "Leave the password out of NAS_URL; macOS asks for it when mounting and can keep it in Keychain"
+}
+
+validate_config() {
+  [[ -n "${TARGET_MOUNT_ROOT}" && -n "${TARGET_ROOT}" ]] || \
+    die "TARGET_MOUNT_ROOT and TARGET_ROOT are not set in ${CONFIG_FILE}; run: migrate-stale-projects.sh configure"
+  validate_nas_url
   SOURCE_ROOT="$(expand_home "${SOURCE_ROOT}")"
   TARGET_ROOT="$(expand_home "${TARGET_ROOT}")"
   TARGET_MOUNT_ROOT="$(expand_home "${TARGET_MOUNT_ROOT}")"
@@ -79,6 +108,100 @@ load_config() {
     die "Source and target paths must not overlap"
   [[ "${MIN_FREE_BYTES}" == <-> ]] || die "MIN_FREE_BYTES must be an integer"
   [[ "${REQUIRE_MOUNT}" == 0 || "${REQUIRE_MOUNT}" == 1 ]] || die "REQUIRE_MOUNT must be 0 or 1"
+}
+
+load_config() {
+  if [[ ! -f "${CONFIG_FILE}" ]]; then
+    [[ -t 0 && -t 2 ]] || die "No configuration at ${CONFIG_FILE}; run: migrate-stale-projects.sh configure"
+    note "No configuration at ${CONFIG_FILE} yet. Answer a few questions first."
+    configure 0
+  fi
+  read_config
+  validate_config
+}
+
+# Print a question with its default to stderr and the answer to stdout.
+ask() {
+  local question="$1"
+  local default="$2"
+  local answer
+  if [[ -n "${default}" ]]; then
+    print -u2 -n -r -- "${question} [${default}]: "
+  else
+    print -u2 -n -r -- "${question}: "
+  fi
+  IFS= read -r answer || die "configure needs an answer for: ${question}"
+  print -r -- "${answer:-${default}}"
+}
+
+configure() {
+  local dry_run="$1"
+  local share content config_dir temporary
+  [[ ! -f "${CONFIG_FILE}" ]] || read_config
+
+  NAS_URL="$(ask 'NAS share URL, such as smb://nas.local/share (leave empty if you mount it yourself)' "${NAS_URL}")" || exit 1
+  ( validate_nas_url ) || exit 1
+  if [[ -z "${TARGET_MOUNT_ROOT}" && -n "${NAS_URL}" ]]; then
+    share="${NAS_URL%/}"
+    TARGET_MOUNT_ROOT="/Volumes/${share##*/}"
+  fi
+  TARGET_MOUNT_ROOT="$(ask 'Folder where the share is mounted' "${TARGET_MOUNT_ROOT}")" || exit 1
+  [[ -n "${TARGET_ROOT}" || -z "${TARGET_MOUNT_ROOT}" ]] || TARGET_ROOT="${TARGET_MOUNT_ROOT%/}/project-archive"
+  TARGET_ROOT="$(ask 'Archive folder on the share' "${TARGET_ROOT}")" || exit 1
+  SOURCE_ROOT="$(ask 'Staging folder on this Mac' "${SOURCE_ROOT}")" || exit 1
+  ALLOWED_REMOTE_MARKERS="$(ask 'Git hosts a project must be pushed to, comma-separated' "${ALLOWED_REMOTE_MARKERS}")" || exit 1
+  RSYNC_BIN="$(ask 'rsync 3 executable' "${RSYNC_BIN}")" || exit 1
+  ( validate_config ) || exit 1
+
+  content="# Archive utility settings for this machine. Rewrite with:
+#   migrate-stale-projects.sh configure
+SOURCE_ROOT=${SOURCE_ROOT}
+NAS_URL=${NAS_URL}
+TARGET_MOUNT_ROOT=${TARGET_MOUNT_ROOT}
+TARGET_ROOT=${TARGET_ROOT}
+RSYNC_BIN=${RSYNC_BIN}
+ALLOWED_REMOTE_MARKERS=${ALLOWED_REMOTE_MARKERS}
+MIN_FREE_BYTES=${MIN_FREE_BYTES}
+REQUIRE_MOUNT=${REQUIRE_MOUNT}"
+
+  if [[ "${dry_run}" == 1 ]]; then
+    note "Dry run: would write ${CONFIG_FILE}:"
+    print -r -- "${content}"
+    return 0
+  fi
+  config_dir="${CONFIG_FILE:h}"
+  mkdir -p "${config_dir}" || die "Could not create ${config_dir}"
+  temporary="$(umask 077 && mktemp "${config_dir}/.migrate-stale-projects.XXXXXX")" || die "Could not write ${CONFIG_FILE}"
+  print -r -- "${content}" > "${temporary}" && mv -f -- "${temporary}" "${CONFIG_FILE}" || {
+    rm -f -- "${temporary}"
+    die "Could not write ${CONFIG_FILE}"
+  }
+  note "Saved ${CONFIG_FILE}"
+}
+
+target_is_mounted() {
+  /sbin/mount | grep -Fq " on ${TARGET_MOUNT_ROOT} "
+}
+
+# macOS mounts the share itself and shows its own login dialog when Keychain
+# has no password, so this script never sees a credential.
+mount_target() {
+  local dry_run="${1:-0}"
+  if target_is_mounted; then
+    note "Mounted: ${TARGET_MOUNT_ROOT}"
+    return 0
+  fi
+  [[ -n "${NAS_URL}" ]] || \
+    die "Target mount is not mounted: ${TARGET_MOUNT_ROOT}. Mount it, or set NAS_URL with: migrate-stale-projects.sh configure"
+  if [[ "${dry_run}" == 1 ]]; then
+    note "Dry run: would mount ${NAS_URL} at ${TARGET_MOUNT_ROOT}"
+    return 0
+  fi
+  note "Mounting ${NAS_URL}. macOS asks for the password if Keychain does not have it."
+  "${OSASCRIPT_BIN}" -e "mount volume \"${NAS_URL}\"" >/dev/null || die "Could not mount ${NAS_URL}"
+  target_is_mounted || \
+    die "${NAS_URL} did not mount at ${TARGET_MOUNT_ROOT}. Find its mount point with /sbin/mount, then run configure"
+  note "Mounted: ${TARGET_MOUNT_ROOT}"
 }
 
 list_projects() {
@@ -101,10 +224,8 @@ require_runtime() {
   [[ -x "${RSYNC_BIN}" ]] || die "Configured rsync is not executable: ${RSYNC_BIN}"
   rsync_major="$("${RSYNC_BIN}" --version | awk 'NR == 1 {split($3, version, "."); print version[1]}')"
   [[ "${rsync_major}" == <-> && "${rsync_major}" -ge 3 ]] || die "rsync 3.x or newer is required: ${RSYNC_BIN}"
+  [[ "${REQUIRE_MOUNT}" == 0 ]] || target_is_mounted || mount_target
   [[ -d "${TARGET_ROOT}" ]] || die "Target root does not exist: ${TARGET_ROOT}"
-  if [[ "${REQUIRE_MOUNT}" == 1 ]]; then
-    /sbin/mount | grep -Fq " on ${TARGET_MOUNT_ROOT} " || die "Target mount is not mounted: ${TARGET_MOUNT_ROOT}"
-  fi
   available_kib="$(df -Pk "${TARGET_ROOT}" | awk 'NR == 2 {print $4}')"
   [[ "${available_kib}" == <-> ]] || die "Could not determine free space for ${TARGET_ROOT}"
   available_bytes=$((available_kib * 1024))
@@ -159,7 +280,7 @@ check_repository() {
       break
     fi
   done
-  [[ -n "${approved_remote}" ]] || die "Repository has no approved Forgejo or GitHub remote: ${repository}"
+  [[ -n "${approved_remote}" ]] || die "Repository has no remote on a host in ALLOWED_REMOTE_MARKERS: ${repository}"
 
   remote_output="$(git -C "${repository}" ls-remote --heads --tags "${approved_remote}")" || \
     die "Could not read refs from ${approved_remote}: ${repository}"
@@ -322,9 +443,16 @@ main() {
   case "${command_name}" in
     -h|--help|help) usage; return 0 ;;
     '') usage; return 1 ;;
+    configure)
+      [[ "$#" -eq 1 || ( "$#" -eq 2 && "$2" == --dry-run ) ]] || die "configure takes only --dry-run"
+      configure "$(( $# == 2 ))"
+      return ;;
   esac
   load_config
   case "${command_name}" in
+    mount)
+      [[ "$#" -eq 1 || ( "$#" -eq 2 && "$2" == --dry-run ) ]] || die "mount takes only --dry-run"
+      mount_target "$(( $# == 2 ))" ;;
     list) [[ "$#" -eq 1 ]] || die "list takes no project argument"; list_projects ;;
     plan) [[ "$#" -eq 2 ]] || die "plan requires one project name"; plan_project "$2" ;;
     migrate) [[ "$#" -eq 2 ]] || die "migrate requires one project name"; migrate_project "$2" ;;

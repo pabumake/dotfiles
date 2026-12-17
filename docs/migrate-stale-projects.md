@@ -5,18 +5,12 @@ title: Code archive offload
 
 # Code archive offload
 
-`migrate-stale-projects.sh` moves inactive code projects through a verified,
-two-step archive process. The Mac copy stays under `~/src/archive` until a
-separate purge command verifies the finalized NAS copy again.
+`migrate-stale-projects.sh` moves inactive code projects to a NAS in two
+verified steps. The Mac copy stays under `~/src/archive` until a separate purge
+command checks the finished NAS copy again.
 
-The canonical script and configuration live in the dotfiles repository:
-
-```text
-~/src/dotfiles/scripts/macos/migrate-stale-projects.sh
-~/src/dotfiles/scripts/macos/migrate-stale-projects.conf
-```
-
-The dotfiles bootstrap creates this convenience link:
+The script lives at `scripts/macos/migrate-stale-projects.sh`, and the macOS
+bootstrap links it here:
 
 ```text
 ~/src/archive/migrate-stale-projects.sh
@@ -35,10 +29,10 @@ Before transfer it requires:
 
 - Homebrew `rsync` 3.x at the configured path.
 - Absolute, non-overlapping source and target paths, with the target inside the configured NAS mount.
-- The configured NAS volume and target directory.
+- The NAS share mounted at `TARGET_MOUNT_ROOT`, and the target folder present.
 - A real project directory directly below `SOURCE_ROOT`.
 - A clean working tree for every Git repository in the project.
-- Every local branch and tag to exist at an approved Forgejo or GitHub remote.
+- Every local branch and tag to exist at a remote on a host in `ALLOWED_REMOTE_MARKERS`.
 - No finalized NAS directory or unfinished incoming transfer with the same name.
 
 `migrate` copies into a run-specific `.incoming` directory. It rejects source
@@ -51,26 +45,61 @@ input before it removes the exact direct child under `SOURCE_ROOT`.
 
 ## Configuration
 
-The default configuration is
-`~/src/dotfiles/scripts/macos/migrate-stale-projects.conf`. Set
-`ARCHIVE_MIGRATION_CONFIG` to test another configuration.
+The NAS share, folders, and Git hosts belong to one machine, so they are not
+in the repository. They live in
+`~/.config/pabu-dotfiles/migrate-stale-projects.conf` (under
+`$XDG_CONFIG_HOME` when it is set). Create or change the file by answering the
+questions of `configure`:
+
+```bash
+~/src/archive/migrate-stale-projects.sh configure --dry-run
+~/src/archive/migrate-stale-projects.sh configure
+```
+
+Each question shows the current value, or a suggestion, in brackets; press
+Enter to keep it. The mount point is suggested from the share URL, and the
+archive folder from the mount point. The first command run from a terminal
+without a configuration asks these questions before it continues. Without a
+terminal, the command stops and names `configure`. The file is written with
+mode 600. Set `ARCHIVE_MIGRATION_CONFIG` to use another file, for example in
+tests.
 
 The file uses allowlisted `KEY=VALUE` entries. Do not use shell expressions,
 quotes, spaces around `=`, or commands. Unknown keys stop the utility.
 
 | Key | Purpose |
 | --- | --- |
-| `SOURCE_ROOT` | Local staging directory for inactive code projects |
-| `TARGET_ROOT` | Canonical NAS project archive |
-| `TARGET_MOUNT_ROOT` | Mount whose presence must be verified |
-| `RSYNC_BIN` | Required rsync 3.x executable |
-| `ALLOWED_REMOTE_MARKERS` | Comma-separated strings accepted in Git remote URLs |
-| `MIN_FREE_BYTES` | Minimum free bytes required on the target |
-| `REQUIRE_MOUNT` | `1` for production; `0` only for controlled local tests |
+| `SOURCE_ROOT` | Local staging folder for inactive code projects; default `~/src/archive` |
+| `NAS_URL` | Optional share to mount, such as `smb://nas.local/share`; `afp://`, `nfs://`, and `cifs://` also work |
+| `TARGET_MOUNT_ROOT` | Where the share is mounted, such as `/Volumes/share` |
+| `TARGET_ROOT` | The archive folder on the share |
+| `RSYNC_BIN` | rsync 3 executable; default Homebrew's |
+| `ALLOWED_REMOTE_MARKERS` | Comma-separated strings a Git remote URL must contain, such as host names; default `github.com` |
+| `MIN_FREE_BYTES` | Minimum free bytes on the target; default 5 GiB |
+| `REQUIRE_MOUNT` | `1` for real use; `0` only for local tests |
+
+## Mounting the NAS
+
+When `REQUIRE_MOUNT=1` and the share is not mounted at `TARGET_MOUNT_ROOT`,
+every command that needs the NAS mounts `NAS_URL` first. To mount it on its
+own:
+
+```bash
+~/src/archive/migrate-stale-projects.sh mount --dry-run
+~/src/archive/migrate-stale-projects.sh mount
+```
+
+macOS mounts the share (`osascript -e 'mount volume "URL"'`) and shows its own
+login dialog when Keychain has no password for it, so the utility never sees
+the password. `configure` refuses a URL that contains one. Put a user name in
+the URL (`smb://user@nas.local/share`) to skip that field in the dialog. If the
+share mounts somewhere other than `TARGET_MOUNT_ROOT`, for example
+`/Volumes/share-1`, the command stops; run `configure` with the right folder.
+Without `NAS_URL`, mount the share yourself before running the utility.
 
 ## Usage
 
-List staged projects:
+Run `configure` once on each Mac first. Then list staged projects:
 
 ```bash
 ~/src/archive/migrate-stale-projects.sh list
