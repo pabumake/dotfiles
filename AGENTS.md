@@ -5,8 +5,34 @@ live by platform: cross-platform ones in `shared/`, macOS ones in `macos/`, and
 Omarchy ones in `linux/omarchy/` (shell plugins in `linux/omarchy/plugins/<id>/`,
 linked into `~/.config/omarchy/plugins/<id>/`). A new Linux distribution gets
 `linux/<distribution>/`; Windows gets `windows/`. Stow takes one `--dir` per
-folder, so keep package names unique across folders. `README.md` lists the
-packages; `docs/setup.md` and `docs/omarchy.md` document bootstrap behavior.
+folder, so keep package names unique across folders.
+
+## Where to look
+
+Read the guide for the area before changing it, and update it in the same
+commit as the behavior it describes:
+
+| Area | Guide |
+| --- | --- |
+| Folder layout, package list, quick start | `README.md` |
+| macOS bootstrap: flags, phases, Homebrew, Stow, key repeat, gestures, skills, Obsidian | `docs/setup.md` |
+| Omarchy bootstrap, desktop overlay, plugins, Bash | `docs/omarchy.md` |
+| Herdr desktop app keys and tracked files, Yazi | `docs/terminal.md`; keys come from `shared/herdr-app/.config/herdr-app/keys.json` |
+| AeroSpace, JankyBorders | `docs/aerospace.md` |
+| Menu-bar providers | `docs/menubar.md` |
+| Code archive utility and NAS mounting | `docs/migrate-stale-projects.md` |
+| Retiring a tool (`sunset/`) | `archived/README.md` |
+| Test layout and skip rules | `tests/README.md` |
+| Shortcut card images | `docs/assets/shortcut-cards/README.md`; regenerate after a key change |
+
+`docs/` is the GitHub Pages site; `docs/index.md` lists the guides. In the
+Herdr app folder, `.gitignore` is an allowlist: the app writes its own files
+there, and only the files it names are tracked.
+
+Machine state lives outside the checkout. `~/.local/state/pabu-dotfiles/`
+holds the recorded layout version, backups, and remembered choices.
+`~/.config/pabu-dotfiles/` holds per-machine settings, such as the archive
+utility's config.
 
 ## Keep it generic
 
@@ -18,6 +44,10 @@ or project names, account names, sync services in use, tokens or keys.
 - Do not add defaults that encode one machine's layout. Take the value as a flag.
 - When a personal value is required to run something (a vault path, an
   account, a host), ask the user. Do not guess it or write it into the repo.
+- When a tool needs personal values on every run, keep them in
+  `${XDG_CONFIG_HOME:-~/.config}/pabu-dotfiles/`, written by a command that
+  asks the user for each one. `scripts/macos/migrate-stale-projects.sh
+  configure` is the model.
 - Tool-generated backups and state stay out of Git (see `.gitignore`).
 
 ## Setup changes
