@@ -84,7 +84,7 @@ It requires macOS 15.6 or newer and is the macOS installation and update entry p
 JankyBorders is registered as a per-user Homebrew service so it starts at login
 and automatically recovers if its process exits.
 Bootstrap also installs the native ZMK Studio app for keyboard configuration.
-For a standalone install, run `./scripts/install-zmk-studio.sh`.
+For a standalone install, run `./scripts/macos/install-zmk-studio.sh`.
 
 From an existing checkout, preview or apply without updating the repository:
 

@@ -76,23 +76,23 @@ Provider helpers share the same guarded export/import implementation:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/thaw-settings.sh export
-./scripts/hiddenbar-settings.sh export
+./scripts/macos/thaw-settings.sh export
+./scripts/macos/hiddenbar-settings.sh export
 ```
 
 Default exports live under `~/.local/state/pabu-dotfiles/backups`. Explicit
 destinations must be absolute and outside the repository:
 
 ```bash
-./scripts/thaw-settings.sh export \
+./scripts/macos/thaw-settings.sh export \
   --output "$HOME/Desktop/thaw-preferences.plist"
 ```
 
 Restore an export with the matching helper:
 
 ```bash
-./scripts/thaw-settings.sh import /path/to/preferences.plist
-./scripts/hiddenbar-settings.sh import /path/to/preferences.plist
+./scripts/macos/thaw-settings.sh import /path/to/preferences.plist
+./scripts/macos/hiddenbar-settings.sh import /path/to/preferences.plist
 ```
 
 Imports validate the source, make a recovery export, preserve the app's running

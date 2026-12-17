@@ -35,8 +35,8 @@ permission. Inspect or recover the integration with:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/trackpad-gestures.sh status
-./scripts/trackpad-gestures.sh restore --dry-run
+./scripts/macos/trackpad-gestures.sh status
+./scripts/macos/trackpad-gestures.sh restore --dry-run
 ```
 
 See the [setup guide](setup.md#trackpad-gesture-recovery) before running a real
@@ -160,8 +160,8 @@ service from the repository:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/borders-service.sh status
-./scripts/borders-service.sh restart
+./scripts/macos/borders-service.sh status
+./scripts/macos/borders-service.sh restart
 ```
 
 Homebrew records service output in `$(brew --prefix)/var/log/borders/`. If
@@ -182,7 +182,7 @@ repository:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/borders-service.sh disable
+./scripts/macos/borders-service.sh disable
 stow --delete --target="$HOME" borders
 ```
 

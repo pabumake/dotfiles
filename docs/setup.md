@@ -213,8 +213,8 @@ the standalone helper's `--app-dir` option.
 To install it separately from bootstrap:
 
 ```bash
-./scripts/install-zmk-studio.sh --dry-run
-./scripts/install-zmk-studio.sh
+./scripts/macos/install-zmk-studio.sh --dry-run
+./scripts/macos/install-zmk-studio.sh
 ```
 
 Use `--upgrade` to replace an existing version, or `--app-dir /absolute/path`
@@ -465,10 +465,10 @@ Service controls are kept separate from bootstrap for recovery and diagnostics:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/borders-service.sh status
-./scripts/borders-service.sh restart
-./scripts/borders-service.sh disable
-./scripts/borders-service.sh enable
+./scripts/macos/borders-service.sh status
+./scripts/macos/borders-service.sh restart
+./scripts/macos/borders-service.sh disable
+./scripts/macos/borders-service.sh enable
 ```
 
 Disabling the service unregisters it from login but retains the Stow-managed
@@ -509,9 +509,9 @@ every app.
 
 ```bash
 cd ~/src/dotfiles
-./scripts/key-repeat.sh status
-./scripts/key-repeat.sh enable --dry-run
-./scripts/key-repeat.sh restore --dry-run
+./scripts/macos/key-repeat.sh status
+./scripts/macos/key-repeat.sh enable --dry-run
+./scripts/macos/key-repeat.sh restore --dry-run
 ```
 
 The first real `enable` saves the original values at
@@ -526,9 +526,9 @@ Stow. Its interface is:
 
 ```bash
 cd ~/src/dotfiles
-./scripts/trackpad-gestures.sh status
-./scripts/trackpad-gestures.sh enable --dry-run
-./scripts/trackpad-gestures.sh restore --dry-run
+./scripts/macos/trackpad-gestures.sh status
+./scripts/macos/trackpad-gestures.sh enable --dry-run
+./scripts/macos/trackpad-gestures.sh restore --dry-run
 ```
 
 The first real `enable` records the original values of only the affected
@@ -555,9 +555,9 @@ will reinstall SwipeAeroSpace because gestures are part of every managed setup.
 - **Packages:** rerun `brew bundle check --verbose --file="$HOME/src/dotfiles/macos/Brewfile"`. An available update can make this check fail even when bootstrap's install-only mode needs no new packages.
 - **Trials:** inspect `brew bundle list --all --file="$HOME/src/dotfiles/macos/Brewfile.trials"`; add `--include-trials` to install them through bootstrap.
 - **Stow:** inspect the printed targets and the timestamped conflict manifest.
-- **JankyBorders:** run `./scripts/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
-- **Trackpad gestures:** run `./scripts/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
-- **Key repeat:** run `./scripts/key-repeat.sh status`; log out and back in after a change.
+- **JankyBorders:** run `./scripts/macos/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
+- **Trackpad gestures:** run `./scripts/macos/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
+- **Key repeat:** run `./scripts/macos/key-repeat.sh status`; log out and back in after a change.
 - **Menu-bar manager:** use `--switch-bar-manager` to change providers; backups are recorded before removal.
 - **Application validation:** run the commands in the [AeroSpace](aerospace.md) or [terminal](terminal.md) guides.
 
