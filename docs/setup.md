@@ -507,6 +507,13 @@ steps, so the closest match is `KeyRepeat = 2` (30 ms, about 33 per second) and
 `InitialKeyRepeat = 17` (255 ms). Log out and back in for the change to reach
 every app.
 
+Some AppKit apps open the accent picker when a letter key is held, instead of
+repeating it. The helper turns off press-and-hold (`ApplePressAndHoldEnabled =
+false`) for Herdr (`dev.herdr.app`) only, so held keys such as `j` and `k` repeat
+there while other apps keep the accent picker. Quit and reopen Herdr after the
+change. To add another app, append its bundle identifier to `HOLD_DOMAINS` in
+`scripts/macos/key-repeat.sh`.
+
 ```bash
 cd ~/src/dotfiles
 ./scripts/macos/key-repeat.sh status
@@ -514,10 +521,11 @@ cd ~/src/dotfiles
 ./scripts/macos/key-repeat.sh restore --dry-run
 ```
 
-The first real `enable` saves the original values at
-`~/.local/state/pabu-dotfiles/backups/key-repeat/original.tsv`. Later runs keep
-that file. `restore` puts the saved values back, and deletes a key that was
-unset before.
+The first real `enable` saves the original key repeat values at
+`~/.local/state/pabu-dotfiles/backups/key-repeat/original.tsv` and the original
+press-and-hold values in `press-and-hold.tsv` beside it. Later runs keep those
+files. `restore` puts the saved values back, and deletes a key that was unset
+before.
 
 ### Trackpad gesture recovery
 
@@ -557,7 +565,7 @@ will reinstall SwipeAeroSpace because gestures are part of every managed setup.
 - **Stow:** inspect the printed targets and the timestamped conflict manifest.
 - **JankyBorders:** run `./scripts/macos/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
 - **Trackpad gestures:** run `./scripts/macos/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
-- **Key repeat:** run `./scripts/macos/key-repeat.sh status`; log out and back in after a change.
+- **Key repeat:** run `./scripts/macos/key-repeat.sh status`; log out and back in after a change, and quit and reopen Herdr after a press-and-hold change.
 - **Menu-bar manager:** use `--switch-bar-manager` to change providers; backups are recorded before removal.
 - **Application validation:** run the commands in the [AeroSpace](aerospace.md) or [terminal](terminal.md) guides.
 
