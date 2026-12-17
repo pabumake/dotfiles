@@ -93,7 +93,7 @@ class BootstrapTests(unittest.TestCase):
 
     def command(self, name, body):
         if name == "omarchy":
-            body = 'case "$*" in "plugin validate "*) exit 0 ;; "plugin list --json") echo \'[{"id":"rosakodu.dock","enabled":true},{"id":"n0d3x.input-language","enabled":true},{"id":"air.workspaces","enabled":true},{"id":"ozdil.security-sentinel","enabled":true}]\'; exit 0 ;; esac\n' + body
+            body = 'case "$*" in "plugin validate "*) exit 0 ;; "plugin list --json") echo \'[{"id":"rosakodu.dock","enabled":true},{"id":"n0d3x.input-language","enabled":true},{"id":"air.workspaces","enabled":true},{"id":"ozdil.security-sentinel","enabled":true},{"id":"pabu.hold-to-quit","enabled":true}]\'; exit 0 ;; esac\n' + body
         path = self.bin / name
         path.write_text("#!/bin/bash\n" + body + "\n")
         path.chmod(0o755)

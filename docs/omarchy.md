@@ -201,7 +201,7 @@ Edit `omarchy-desktop/.config/pabu-dotfiles/omarchy/` in this checkout:
 
 | File | Purpose |
 | --- | --- |
-| `bindings.lua` | Personal shortcuts; Super+Shift+D replaces Docker with the dock |
+| `bindings.lua` | Personal shortcuts; Super+Shift+D replaces Docker with the dock; Super+Return opens Herdr; Super+Q is hold-to-quit |
 | `monitors.lua` | Shared DP-2/DP-3 layout, 1.25 scale, and GDK_SCALE=1 |
 | `input.lua` | US International layout using `kb_layout = "us"` and `kb_variant = "intl"` |
 | `plugins.json` | Plugin list with Git URLs, IDs, bar sections, and optional placement anchors |
@@ -215,6 +215,26 @@ configuration stays in place; setup migrates the known dock binding and
 DP-2/DP-3 rules with backups.
 The same monitor layout applies on every Omarchy machine. Other outputs use the
 preferred-mode, automatic-position fallback at scale 1.25.
+
+### Hold to quit
+
+Super+Q closes the focused window only after you hold it, like Vorssaint's
+Delayed Quit for Cmd+Q on macOS. While you hold the keys, a card at the bottom
+of the screen names the window and fills a progress bar. Release Q before the
+bar is full to cancel. A short tap does nothing. Super+W still closes at once.
+
+The hold time is `hold_to_quit_ms` in the tracked `bindings.lua`. It defaults
+to 800 ms, Vorssaint's default, and the plugin limits it to 250-2000 ms, the
+same range as Vorssaint. Change the number, then run `hyprctl reload`.
+
+The card is the `pabu.hold-to-quit` shell plugin in
+`omarchy-desktop/.config/omarchy/plugins/`. Stow links it into
+`~/.config/omarchy/plugins/`, and desktop setup enables it with
+`omarchy plugin enable`, because Omarchy leaves a new third-party plugin off.
+Hyprland passes it the focused window's address at the press, from
+`hyprctl activewindow`. If the shell is not running, Super+Q does nothing,
+which is safer than closing at once. After you edit the plugin's QML, run
+`omarchy-restart-shell`: the running shell keeps the old version loaded.
 
 The input overlay sets US International on every managed Omarchy machine.
 Quotes act as dead keys; type `"` followed by `a`, `o`, or `u` for umlauts.

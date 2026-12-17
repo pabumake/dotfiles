@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "pabu.hold-to-quit",
+  "name": "Hold to quit",
+  "version": "1.0.0",
+  "author": "pabu",
+  "description": "Closes the focused window only after Super + Q is held, with a progress overlay.",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

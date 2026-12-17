@@ -35,6 +35,7 @@ class DesktopTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
         self.calls = []
+        self.enabled_local = set()
         self.stub = patch.object(desktop, 'command', side_effect=self.command)
         self.stub.start()
         self.addCleanup(self.stub.stop)
@@ -48,6 +49,8 @@ class DesktopTests(unittest.TestCase):
             plugin = self.config / 'plugins' / metadata['id']
             plugin.mkdir(parents=True)
             (plugin / 'manifest.json').write_text(json.dumps({'id': metadata['id']}))
+        elif args[:3] == ('omarchy', 'plugin', 'enable') and '--section' not in args:
+            self.enabled_local.add(args[3])
         elif args[:3] == ('omarchy', 'plugin', 'enable'):
             shell = json.loads(self.shell_path.read_text())
             layout = shell['bar']['layout']
@@ -71,7 +74,8 @@ class DesktopTests(unittest.TestCase):
         elif args[0] == 'git':
             return next(p['url'] for p in self.plugins if p['id'] == Path(args[2]).name)
         elif args[:3] == ('omarchy', 'plugin', 'list'):
-            return json.dumps([{'id': p['id'], 'enabled': True} for p in self.plugins])
+            return json.dumps([{'id': p['id'], 'enabled': True} for p in self.plugins]
+                              + [{'id': i, 'enabled': i in self.enabled_local} for i in desktop.LOCAL_PLUGINS])
         return ''
 
     def snapshot(self):
@@ -98,6 +102,8 @@ class DesktopTests(unittest.TestCase):
         self.assertNotIn('--enable', installs[0])
         builds = [call for call in self.calls if call[0] == 'cargo']
         self.assertEqual(len(builds), 1)
+        local = [call for call in self.calls if call == ('omarchy', 'plugin', 'enable', 'pabu.hold-to-quit')]
+        self.assertEqual(len(local), 1)
         self.assertIn('--locked', builds[0])
         self.assertLess(self.calls.index(builds[0]), next(i for i, call in enumerate(self.calls) if call[:4] == ('omarchy', 'plugin', 'enable', 'ozdil.security-sentinel')))
 
@@ -112,7 +118,8 @@ class DesktopTests(unittest.TestCase):
         installs = [call[3] for call in self.calls if call[:3] == ('omarchy', 'plugin', 'add')]
         enables = [call[3] for call in self.calls if call[:3] == ('omarchy', 'plugin', 'enable')]
         self.assertEqual(installs, [p['url'] for p in self.plugins[1:]])
-        self.assertEqual(enables, ['n0d3x.input-language', 'air.workspaces', 'ozdil.security-sentinel'])
+        self.assertEqual(enables, ['n0d3x.input-language', 'air.workspaces', 'ozdil.security-sentinel',
+                                   'pabu.hold-to-quit'])
 
     def test_build_failure_does_not_enable_plugins(self):
         self.manager.preflight(live=False)
@@ -126,6 +133,18 @@ class DesktopTests(unittest.TestCase):
                 self.manager.apply()
         self.assertFalse(any(call[:3] == ('omarchy', 'plugin', 'enable') for call in self.calls))
         self.assertNotIn(desktop.BEGIN, (self.hypr / 'monitors.lua').read_text())
+
+    def test_local_plugin_left_disabled_fails_verification(self):
+        self.manager.preflight(live=False)
+        original = self.command
+        def ignore_local_enable(*args):
+            if args == ('omarchy', 'plugin', 'enable', 'pabu.hold-to-quit'):
+                self.calls.append(args)
+                return ''
+            return original(*args)
+        with patch.object(desktop, 'command', side_effect=ignore_local_enable):
+            with self.assertRaisesRegex(RuntimeError, 'pabu.hold-to-quit'):
+                self.manager.apply()
 
     def test_duplicate_plugin_ids_fail_without_changes(self):
         source = self.manager.source / 'plugins.json'

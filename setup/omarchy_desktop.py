@@ -12,6 +12,10 @@ import tempfile
 REPO = Path(__file__).resolve().parent.parent
 RELATIVE = Path('.config/pabu-dotfiles/omarchy')
 DOCK_FILES = ('dock-settings.json', 'dock-pinned.json')
+# Shell plugins kept in this repository. Stow links them into
+# ~/.config/omarchy/plugins; they are services, so they need no bar placement,
+# but Omarchy leaves a new third-party plugin disabled until it is enabled.
+LOCAL_PLUGINS = ('pabu.hold-to-quit',)
 BEGIN = '-- BEGIN pabu-dotfiles omarchy'
 END = '-- END pabu-dotfiles omarchy'
 PINS_BEGIN = '-- air.workspaces: BEGIN auto-generated workspace pins'
@@ -175,6 +179,11 @@ class Desktop:
             if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
                 raise RuntimeError(f'Invalid bar layout: {section}')
         self.plugin_plans = [self.plan_plugin(plugin) for plugin in self.plugins]
+        for plugin_id in LOCAL_PLUGINS:
+            manifest = read_json(self.repo / 'omarchy-desktop/.config/omarchy/plugins' / plugin_id / 'manifest.json')
+            if manifest.get('id') != plugin_id:
+                raise RuntimeError(f'Unexpected local plugin identity: {plugin_id}')
+        self.local_enable = list(LOCAL_PLUGINS)
         if live:
             errors = command('hyprctl', 'configerrors')
             if errors:
@@ -186,6 +195,8 @@ class Desktop:
             for plan in self.plugin_plans:
                 if not any(p.get('id') == plan['plugin']['id'] and p.get('enabled') for p in catalog):
                     plan['enable'] = True
+            self.local_enable = [plugin_id for plugin_id in LOCAL_PLUGINS
+                                 if not any(p.get('id') == plugin_id and p.get('enabled') for p in catalog)]
         for path, _ in self.edits:
             print(f'Desktop: update {path}')
         for plan in self.plugin_plans:
@@ -196,6 +207,8 @@ class Desktop:
                 print(f'Desktop: build {plugin["cargo_binary"]} with cargo build --release --locked')
             if plan['enable'] or plan['install']:
                 print(f'Desktop: enable {plugin["id"]} ' + ' '.join(plan['placement']))
+        for plugin_id in self.local_enable:
+            print(f'Desktop: enable {plugin_id}')
 
     def plan_plugin(self, plugin):
         plugin_dir = self.home / '.config/omarchy/plugins' / plugin['id']
@@ -249,12 +262,14 @@ class Desktop:
                 backup(path)
             atomic_write(path, text)
         pending = [plan for plan in self.plugin_plans if plan['enable'] or plan['install']]
-        if pending:
+        if pending or self.local_enable:
             if self.shell_path.exists():
                 backup(self.shell_path)
             command('omarchy-shell', 'shell', 'rescanPlugins')
             for plan in pending:
                 print(command('omarchy', 'plugin', 'enable', plan['plugin']['id'], *plan['placement']))
+            for plugin_id in self.local_enable:
+                print(command('omarchy', 'plugin', 'enable', plugin_id))
         command('hyprctl', 'reload')
         errors = command('hyprctl', 'configerrors')
         if errors:
@@ -267,6 +282,9 @@ class Desktop:
                 raise RuntimeError(f'Plugin enablement verification failed: {plugin["id"]}')
             if not any(p.get('id') == plugin['id'] and p.get('enabled') for p in catalog):
                 raise RuntimeError(f'The running shell does not report {plugin["id"]} as enabled.')
+        for plugin_id in LOCAL_PLUGINS:
+            if not any(p.get('id') == plugin_id and p.get('enabled') for p in catalog):
+                raise RuntimeError(f'The running shell does not report {plugin_id} as enabled.')
         print('Desktop applied; Hyprland reports no configuration errors and all configured plugins are enabled.')
 
     def capture(self, dry_run=False):
