@@ -462,6 +462,27 @@ only when no preferences exist. Later runs preserve live settings. Switching,
 manual exports, imports, and recovery remain separate from Stow; see
 [Menu-bar icon management](menubar.md#manual-exports-and-imports).
 
+### Key repeat
+
+Bootstrap sets macOS key repeat to match Omarchy, so holding Delete removes
+text at the same speed on both systems. Omarchy's Hyprland default is 40
+repeats per second after a 250 ms delay. macOS stores both values in 15 ms
+steps, so the closest match is `KeyRepeat = 2` (30 ms, about 33 per second) and
+`InitialKeyRepeat = 17` (255 ms). Log out and back in for the change to reach
+every app.
+
+```bash
+cd ~/src/dotfiles
+./scripts/key-repeat.sh status
+./scripts/key-repeat.sh enable --dry-run
+./scripts/key-repeat.sh restore --dry-run
+```
+
+The first real `enable` saves the original values at
+`~/.local/state/pabu-dotfiles/backups/key-repeat/original.tsv`. Later runs keep
+that file. `restore` puts the saved values back, and deletes a key that was
+unset before.
+
 ### Trackpad gesture recovery
 
 Gesture preferences are deliberately managed by a separate helper rather than
@@ -500,6 +521,7 @@ will reinstall SwipeAeroSpace because gestures are part of every managed setup.
 - **Stow:** inspect the printed targets and the timestamped conflict manifest.
 - **JankyBorders:** run `./scripts/borders-service.sh status`, then `restart`; inspect `$(brew --prefix)/var/log/borders/borders.err.log` if validation still fails.
 - **Trackpad gestures:** run `./scripts/trackpad-gestures.sh status`; confirm SwipeAeroSpace has Accessibility permission.
+- **Key repeat:** run `./scripts/key-repeat.sh status`; log out and back in after a change.
 - **Menu-bar manager:** use `--switch-bar-manager` to change providers; backups are recorded before removal.
 - **Application validation:** run the commands in the [AeroSpace](aerospace.md) or [terminal](terminal.md) guides.
 

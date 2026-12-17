@@ -1178,6 +1178,13 @@ gesture_args=(enable)
 "${REPO_DIR}/scripts/trackpad-gestures.sh" "${gesture_args[@]}" || \
   die "Trackpad gesture setup did not complete"
 
+heading "Key repeat"
+key_repeat_args=(enable)
+[ "${DRY_RUN}" -eq 0 ] || key_repeat_args+=(--dry-run)
+[ "${ASSUME_YES}" -eq 0 ] || key_repeat_args+=(--yes)
+"${REPO_DIR}/scripts/key-repeat.sh" "${key_repeat_args[@]}" || \
+  die "Key repeat setup did not complete"
+
 heading "Validation"
 if [ "${DRY_RUN}" -eq 1 ]; then
   note "Dry run: would validate Yazi, bordersrc, service state, and AeroSpace helpers."
