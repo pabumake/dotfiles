@@ -33,6 +33,11 @@ start, select the `pabu` layout and set the agent list's sort menu to
 
 ### Herdr shortcuts
 
+[Open the full-size Herdr shortcut card](assets/herdr-terminal-shortcuts.png).
+It shows the most used keys; the table lists them all.
+
+<a href="assets/herdr-terminal-shortcuts.png"><img src="assets/herdr-terminal-shortcuts.png" alt="Herdr shortcut card" width="520"></a>
+
 The table uses macOS modifier names. `Ctrl+B` is not bound, so terminal
 programs still receive it.
 

@@ -134,7 +134,8 @@ to set up the optional agent-maintained Obsidian vault; see
 - [Code archive offload](https://pabumake.github.io/dotfiles/migrate-stale-projects.html)
 - Shortcut cards: [overview](https://pabumake.github.io/dotfiles/assets/dotfiles-shortcuts-overview.png),
   [AeroSpace windows](https://pabumake.github.io/dotfiles/assets/aerospace-windows-shortcuts.png),
-  [AeroSpace workspaces](https://pabumake.github.io/dotfiles/assets/aerospace-workspaces-shortcuts.png), and
+  [AeroSpace workspaces](https://pabumake.github.io/dotfiles/assets/aerospace-workspaces-shortcuts.png),
+  [Herdr](https://pabumake.github.io/dotfiles/assets/herdr-terminal-shortcuts.png), and
   [Yazi](https://pabumake.github.io/dotfiles/assets/yazi-shortcuts.png);
   see [how to regenerate them](docs/assets/shortcut-cards/README.md)
 
