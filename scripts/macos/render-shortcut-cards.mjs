@@ -82,7 +82,7 @@ const cards = [
       row(905, ["⌥", "T"], "Toggle floating / tiling", 440),
       row(990, ["⌥", "/"], "Cycle tiled orientation", 440),
       row(1075, ["⌥", "Q"], "Close focused window", 440),
-      row(1160, ["⌥", "ENTER"], "Open Ghostty + Herdr", 440),
+      row(1160, ["⌥", "ENTER"], "Open Herdr", 440),
       text(72, 1435, "⌥  Option     ⇧  Shift", "muted"),
     ].join("\n\n"),
   },

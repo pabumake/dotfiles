@@ -200,7 +200,8 @@ run = 'layout floating'
 
     # Window and terminal management
     alt-q = 'close'
-    alt-enter = 'exec-and-forget open -na Ghostty.app --args -e /bin/zsh -lc herdr'
+    # Open or focus the Herdr app, as SUPER+RETURN does on Omarchy.
+    alt-enter = 'exec-and-forget open -b dev.herdr.app'
 
     # Disable accidental macOS application hiding
     cmd-h = []
