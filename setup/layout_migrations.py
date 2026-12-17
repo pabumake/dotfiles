@@ -346,7 +346,10 @@ def pending(repo, home, directory=None):
 def preview(repo, home, directory=None):
     """Plan every pending migration against the current state and report it."""
     plans = []
-    for version, path in pending(repo, home, directory):
+    todo = pending(repo, home, directory)
+    if not todo:
+        print(f'Layout version {machine_version(home)}: up to date')
+    for version, path in todo:
         plan = load(path).plan(repo, home)
         report(plan, repo, home, dry_run=True)
         plans.append(plan)
