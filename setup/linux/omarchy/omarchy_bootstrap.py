@@ -307,12 +307,15 @@ def main():
     wiki_command = ["bash", str(REPO / "scripts/shared/setup-obsidian-llm-wiki.sh"), "--vault", args.obsidian_vault or ""]
     if args.yes:
         wiki_command += ["--yes"]
+    # Removes stale links of retired tools; pacman packages are removed above.
+    sunset_command = ["bash", str(REPO / "scripts/shared/sunset.sh"), *(["--yes"] if args.yes else [])]
     claude_command = ["bash", str(REPO / "scripts/shared/claude-settings.sh"), "apply"]
     codex_command = ["bash", str(REPO / "scripts/shared/codex-settings.sh"), "apply"]
     if args.dry_run:
         # The Codex helper needs the stowed script, so it cannot preview here.
         print("Would run: " + shlex.join(claude_command))
         print("Would run: " + shlex.join(codex_command))
+        run(*sunset_command, "--dry-run")
         if not args.skip_skills:
             run(*skills_command, "--dry-run")
         if args.obsidian_llm_wiki:
@@ -337,6 +340,7 @@ def main():
         run(*command)
     for command in removals:
         run(*command)
+    run(*sunset_command)
     run("bash", "-n", REPO / "linux/omarchy/omarchy-bash/.config/pabu-dotfiles/bash.sh")
     run("bash", "-n", REPO / "linux/omarchy/omarchy-handy/.local/bin/omarchy-dictation-handy")
 

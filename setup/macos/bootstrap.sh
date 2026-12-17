@@ -554,8 +554,8 @@ cleanup_retired_packages() {
   [ "${DRY_RUN}" -eq 1 ] && sunset_args+=(--dry-run)
   [ "${ASSUME_YES}" -eq 1 ] && sunset_args+=(--yes)
   # Bash 3.2 treats empty arrays as unset under set -u.
-  "${REPO_DIR}/scripts/sunset.sh" ${sunset_args[@]+"${sunset_args[@]}"} \
-    || die "Sunset step failed; see scripts/sunset.sh"
+  "${REPO_DIR}/scripts/shared/sunset.sh" ${sunset_args[@]+"${sunset_args[@]}"} \
+    || die "Sunset step failed; see scripts/shared/sunset.sh"
 }
 
 cleanup_retired_packages

@@ -22,11 +22,9 @@ class MacOSPackageTests(unittest.TestCase):
         (self.repo / "macos").mkdir()
         for name in ("Brewfile", "Brewfile.trials"):
             shutil.copy2(REPO / "macos" / name, self.repo / "macos" / name)
-        scripts_src = REPO / "scripts"
-        scripts_dst = self.repo / "scripts"
-        scripts_dst.mkdir()
-        shutil.copy2(scripts_src / "sunset.sh", scripts_dst / "sunset.sh")
-        (scripts_dst / "sunset.sh").chmod(0o755)
+        for name in ("shared/sunset.sh", "macos/sunset-packages.sh"):
+            (self.repo / "scripts" / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO / "scripts" / name, self.repo / "scripts" / name)
         # Run the actual package phases, stopping before app helpers and services.
         source, boundary, _ = (REPO / "setup/macos/bootstrap.sh").read_text().partition("\ncleanup_retired_packages\n")
         self.assertTrue(boundary, "Missing package-phase boundary")
@@ -114,7 +112,7 @@ else:
         return [json.loads(line) for line in self.log.read_text().splitlines()]
 
     def test_sunset_receives_only_selected_flags(self):
-        sunset = self.repo / "scripts/sunset.sh"
+        sunset = self.repo / "scripts/shared/sunset.sh"
         sunset.write_text('''#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path

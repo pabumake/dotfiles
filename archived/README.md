@@ -5,17 +5,25 @@ Tools this repo has fully retired. Their Stow-package folders now live under
 platform.
 
 Retirement means "no longer stowed or installed by `setup/bootstrap.sh`
-(macOS) or `setup/omarchy_bootstrap.py` (Omarchy)". `scripts/sunset.sh` removes
-the installed artifacts and any stale Stow symlinks; both bootstraps call it
-during cleanup, and it also runs standalone.
+(macOS) or `setup/bootstrap-omarchy.sh` (Omarchy)". Both bootstraps run
+`scripts/shared/sunset.sh` during setup, and it also runs standalone. It
+removes the stale Stow links of retired tools on both platforms. On macOS it
+also uninstalls their Homebrew packages, through
+`scripts/macos/sunset-packages.sh`. On Omarchy, the bootstrap removes the
+retired pacman packages in `RETIRED_PACKAGES`.
+
+A link is removed only if it resolves into this checkout's `sunset/<name>/`
+folder or the package folder the tool had before retirement. Links to
+anything else and regular files stay in place and are reported. The checkout
+can have any folder name.
 
 ## Retired
 
 | Stow package | Retired | Replaced by | Removal driver |
 |---|---|---|---|
-| `sunset/cliamp/` | 2026-08 | `mole` (macOS) | `scripts/sunset.sh` uninstalls the `cliamp` formula and the `bjarneo/cliamp` tap; Omarchy removes the `cliamp` package |
-| `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`shared/herdr-app/`) | `scripts/sunset.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
-| `sunset/ghostty/` | 2026-12 | Omarchy's own terminal default | `scripts/sunset.sh` uninstalls the `ghostty` cask; Omarchy removes the `ghostty` package |
+| `sunset/cliamp/` | 2026-08 | `mole` (macOS) | `scripts/macos/sunset-packages.sh` uninstalls the `cliamp` formula and the `bjarneo/cliamp` tap; Omarchy removes the `cliamp` package |
+| `sunset/herdr/` (TUI) | 2026-12 | Herdr desktop app (`shared/herdr-app/`) | `scripts/shared/sunset.sh` removes the stale `~/.config/herdr/config.toml` link; `scripts/macos/sunset-packages.sh` uninstalls the `herdr` formula; Omarchy removes the `herdr` package |
+| `sunset/ghostty/` | 2026-12 | Omarchy's own terminal default | `scripts/shared/sunset.sh` removes the stale `~/.config/ghostty/config.ghostty` link; `scripts/macos/sunset-packages.sh` uninstalls the `ghostty` cask; Omarchy keeps the Ghostty app with its own config |
 
 The Herdr desktop app (`shared/herdr-app/`) is installed through the official Homebrew
 `herdr-app` cask on Apple Silicon Macs and from
@@ -25,14 +33,21 @@ Neither bootstrap manages a terminal default anymore.
 ## Adding a new retirement
 
 1. Remove the package from the macOS `SHARED_STOW_PACKAGES` or
-   `MACOS_STOW_PACKAGES` and `macos/Brewfile`, and from the Omarchy
-   `STOW_DIRS`/`DEPENDENCIES`; add it to `RETIRED_PACKAGES`.
-2. Add a `sunset_<name>()` function in `scripts/sunset.sh` and call it from
-   that script's `main()`.
-3. Move the Stow-package folder into `sunset/` and update any path references
-   (`.gitignore`, bootstrap validation, the `remove_stow_symlink` globs).
-4. Add a row to the table above.
-5. Update `setup/test_macos_packages.py` and `setup/test_omarchy_bootstrap.py`.
+   `MACOS_STOW_PACKAGES` in `setup/macos/bootstrap.sh` and from
+   `macos/Brewfile`, and from `STOW_DIRS` and `DEPENDENCIES` in
+   `setup/linux/omarchy/omarchy_bootstrap.py`. Add its pacman packages to
+   `RETIRED_PACKAGES` there.
+2. Add a line to `RETIRED` in `scripts/shared/sunset.sh`: the tool's name, its
+   heading, the home-relative links that Stow created, and the paths it owned
+   (`sunset/<name>` and its package folder before the move). This one list
+   serves both platforms.
+3. Add a `sunset_packages_<name>()` function to
+   `scripts/macos/sunset-packages.sh` that uninstalls its Homebrew packages.
+   Every line in `RETIRED` needs one, even if it does nothing.
+4. Move the Stow-package folder into `sunset/` and update any path references
+   (`.gitignore`, bootstrap validation).
+5. Add a row to the table above.
+6. Update the tests in `tests/` (see `tests/README.md`).
 
 ## Legacy files
 

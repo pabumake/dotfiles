@@ -133,6 +133,29 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(config["newFileFolderPath"], "01-inbox")
         self.assertIn("fixture-skills-installer", result.stdout)
 
+    def test_sunset_removes_stale_links_once(self):
+        stale = self.home / ".config/herdr/config.toml"
+        stale.parent.mkdir(parents=True)
+        stale.symlink_to(os.path.relpath(bootstrap.REPO / "herdr/.config/herdr/config.toml", stale.parent))
+        foreign = self.home / ".config/ghostty/config.ghostty"
+        foreign.symlink_to(self.base / "dotfiles/sunset/ghostty/.config/ghostty/config.ghostty")
+        before = self.snapshot()
+        result = self.invoke("--dry-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"Remove stale symlink: {stale}", result.stdout)
+        self.assertIn(f"DRY-RUN: rm {stale}", result.stdout)
+        self.assertEqual(before, self.snapshot())
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("sunset.sh --yes", result.stdout)
+        self.assertFalse(os.path.lexists(stale))
+        self.assertTrue(foreign.is_symlink())
+        before = self.snapshot()
+        result = self.invoke("--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("Remove stale symlink", result.stdout)
+        self.assertEqual(before, self.snapshot())
+
     def test_dry_run_is_read_only_with_conflicts(self):
         config = self.home / ".config/starship.toml"
         config.parent.mkdir(exist_ok=True)
